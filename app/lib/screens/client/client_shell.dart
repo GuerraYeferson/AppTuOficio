@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import 'client_posts_screen.dart';
 import 'client_profile_screen.dart';
+import 'client_workers_screen.dart';
 
 class ClientShell extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -99,7 +100,7 @@ class _ClientShellState extends State<ClientShell> {
                   backgroundColor: AppColors.surfaceContainerHigh,
                   // AVATAR: reemplaza el child por
                   // backgroundImage: AssetImage('assets/images/avatar_default.png')
-                  child: Icon(Icons.person, color: AppColors.onSurfaceVariant), 
+                  child: Icon(Icons.person, color: AppColors.onSurfaceVariant),
                 ),
               ),
             ),
@@ -109,8 +110,7 @@ class _ClientShellState extends State<ClientShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const _PantallaPendiente(
-              icon: Icons.engineering, nombre: 'Lista de trabajadores'),
+          ClientWorkersScreen(onOpenProfile: () => setState(() => _index = 2)),
           const ClientPostsScreen(),
           ClientProfileScreen(user: widget.user),
         ],
@@ -198,41 +198,6 @@ class _NavItem extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _PantallaPendiente extends StatelessWidget {
-  final IconData icon;
-  final String nombre;
-
-  const _PantallaPendiente({required this.icon, required this.nombre});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: AppColors.outline),
-          const SizedBox(height: 12),
-          Text(
-            nombre,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pantalla pendiente',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.onSurfaceVariant),
-          ),
-        ],
       ),
     );
   }

@@ -33,14 +33,19 @@ class WorkerController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->string('search');
+            $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
-                  ->orWhere('last_name', 'like', "%{$search}%");
+                  ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('other_trades', 'like', "%{$search}%")
+                  ->orWhere('district', 'like', "%{$search}%")
+                  ->orWhereHas('trades', fn ($trades) => $trades
+                      ->where('trades.name', 'like', "%{$search}%"));
             });
         }
 
         $workers = $query->orderBy('first_name')->paginate(10);
+        $workers->getCollection()->makeHidden(['phone']);
 
         return response()->json($workers);
     }
@@ -54,6 +59,8 @@ class WorkerController extends Controller
         if (! $worker) {
             return response()->json(['message' => 'Trabajador no encontrado'], 404);
         }
+
+        $worker->makeHidden(['phone']);
 
         return response()->json(['worker' => $worker]);
     }
