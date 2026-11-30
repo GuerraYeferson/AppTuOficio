@@ -279,18 +279,10 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                   ],
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    'assets/images/avatar_default.png',
-                    width: 96,
-                    height: 96,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.person,
-                        size: 52,
-                        color: AppColors.onSurfaceVariant,
-                      );
-                    },
+                  child: const Icon(
+                    Icons.person,
+                    size: 52,
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ),
               ),

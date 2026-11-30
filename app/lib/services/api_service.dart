@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
@@ -55,6 +56,43 @@ class ApiService {
 
   static Future<ApiResponse> delete(String path, {Map<String, dynamic>? body}) =>
       _send('DELETE', path, body: body);
+
+  static Future<ApiResponse> postFiles(
+    String path, {
+    required String field,
+    required List<XFile> files,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+    final token = await getToken();
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['Accept'] = 'application/json';
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+
+    try {
+      for (final file in files) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            field,
+            await file.readAsBytes(),
+            filename: file.name,
+          ),
+        );
+      }
+
+      final response = await http.Response.fromStream(await request.send());
+      final decoded = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : <String, dynamic>{};
+      return ApiResponse(
+        response.statusCode,
+        decoded is Map<String, dynamic> ? decoded : {'data': decoded},
+      );
+    } catch (e) {
+      return ApiResponse(0, {
+        'message': 'No se pudieron subir las fotos. Revisa tu conexión.',
+      });
+    }
+  }
 
   // ---------- Núcleo ----------
   static Future<ApiResponse> _send(

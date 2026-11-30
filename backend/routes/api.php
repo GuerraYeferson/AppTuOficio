@@ -33,6 +33,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/job-posts', [JobPostController::class, 'index']);
     Route::post('/job-posts', [JobPostController::class, 'store']);
     Route::get('/job-posts/{id}', [JobPostController::class, 'show']);
+    Route::post('/job-posts/{id}/photos', [JobPostController::class, 'uploadPhotos']);
+    Route::get('/job-posts/{id}/photos/{photoId}', [JobPostController::class, 'showPhoto']);
     Route::put('/job-posts/{id}', [JobPostController::class, 'update']);
     Route::delete('/job-posts/{id}', [JobPostController::class, 'destroy']);
 
