@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class JobPost extends Model
 {
@@ -29,6 +31,13 @@ class JobPost extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::deleting(function (JobPost $jobPost) {
+            Storage::disk('local')->delete($jobPost->photos()->pluck('path')->all());
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -37,5 +46,10 @@ class JobPost extends Model
     public function trade(): BelongsTo
     {
         return $this->belongsTo(Trade::class);
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(JobPostPhoto::class);
     }
 }

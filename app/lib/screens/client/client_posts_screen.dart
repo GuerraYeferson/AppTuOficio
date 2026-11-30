@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/api_service.dart';
@@ -19,12 +21,12 @@ TextStyle _ts(
   double? height,
 }) {
   return Theme.of(context).textTheme.bodyMedium!.copyWith(
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        letterSpacing: spacing,
-        height: height,
-      );
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    letterSpacing: spacing,
+    height: height,
+  );
 }
 
 IconData _tradeIcon(String name) {
@@ -61,7 +63,8 @@ DateTime? _parseDate(dynamic v) {
   return DateTime.tryParse(s.substring(0, 10));
 }
 
-double? _toDouble(dynamic v) => v == null ? null : double.tryParse(v.toString());
+double? _toDouble(dynamic v) =>
+    v == null ? null : double.tryParse(v.toString());
 
 String _fmtMoney(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
@@ -95,8 +98,9 @@ InputDecoration _decoration({String? hint, IconData? icon, Widget? suffix}) {
     fillColor: AppColors.surfaceContainerLowest,
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 14, color: AppColors.outline),
-    prefixIcon:
-        icon != null ? Icon(icon, size: 18, color: AppColors.outline) : null,
+    prefixIcon: icon != null
+        ? Icon(icon, size: 18, color: AppColors.outline)
+        : null,
     suffixIcon: suffix,
     counterText: '',
     contentPadding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
@@ -129,9 +133,11 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
   final _budgetCtrl = TextEditingController();
   final _linkCtrl = TextEditingController();
   final _otherTradeCtrl = TextEditingController();
+  final _imagePicker = ImagePicker();
 
   List<Map<String, dynamic>> _posts = [];
   List<Map<String, dynamic>> _trades = [];
+  List<XFile> _selectedPhotos = [];
 
   bool _loading = true;
   bool _loadError = false;
@@ -144,6 +150,7 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
   int? _editingId;
   String? _editingDistrict;
   String? _clientDistrict;
+  int _existingPhotosCount = 0;
   int _formSeq = 0;
 
   int? _tradeSel; // id del oficio, o _otherValue
@@ -221,8 +228,10 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
 
   Future<void> _loadMore() async {
     setState(() => _loadingMore = true);
-    final res =
-        await ApiService.get('/job-posts', query: {'page': '${_page + 1}'});
+    final res = await ApiService.get(
+      '/job-posts',
+      query: {'page': '${_page + 1}'},
+    );
     if (!mounted) return;
 
     if (res.ok) {
@@ -242,6 +251,8 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
     _budgetCtrl.clear();
     _linkCtrl.clear();
     _otherTradeCtrl.clear();
+    _selectedPhotos = [];
+    _existingPhotosCount = 0;
     _tradeSel = null;
     _urgency = 'urgent';
     _date = null;
@@ -276,6 +287,9 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
     _titleCtrl.text = (p['title'] ?? '').toString();
     _descCtrl.text = (p['description'] ?? '').toString();
     _linkCtrl.text = (p['location_link'] ?? '').toString();
+    _existingPhotosCount = p['photos'] is List
+        ? (p['photos'] as List).length
+        : 0;
 
     final budget = _toDouble(p['budget']);
     _budgetCtrl.text = budget == null ? '' : _fmtMoney(budget);
@@ -312,8 +326,7 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
   Future<void> _elegirFecha() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final initial =
-        (_date != null && !_date!.isBefore(today)) ? _date! : today;
+    final initial = (_date != null && !_date!.isBefore(today)) ? _date! : today;
 
     final picked = await showDatePicker(
       context: context,
@@ -322,6 +335,35 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
       lastDate: today.add(const Duration(days: 730)),
     );
     if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _elegirFotos() async {
+    final remaining = 5 - _existingPhotosCount - _selectedPhotos.length;
+    if (remaining <= 0) {
+      _aviso('Cada anuncio permite un máximo de 5 fotos.');
+      return;
+    }
+
+    List<XFile> picked;
+    try {
+      picked = await _imagePicker.pickMultiImage(
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+    } on PlatformException {
+      if (mounted) _aviso('No se pudieron seleccionar las fotos.');
+      return;
+    }
+    if (!mounted || picked.isEmpty) return;
+
+    final available = 5 - _existingPhotosCount - _selectedPhotos.length;
+    setState(() {
+      _selectedPhotos = [..._selectedPhotos, ...picked.take(available)];
+    });
+    if (picked.length > available) {
+      _aviso('Solo se agregaron las fotos permitidas; el máximo es 5.');
+    }
   }
 
   Future<void> _guardar() async {
@@ -339,28 +381,51 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
       'budget': budgetText.isEmpty ? null : double.parse(budgetText),
       'location_link': link.isEmpty ? null : link,
       'urgency': _urgency,
-      'desired_date':
-          (_urgency == 'scheduled' && _date != null) ? _apiDate(_date!) : null,
+      'desired_date': (_urgency == 'scheduled' && _date != null)
+          ? _apiDate(_date!)
+          : null,
       if (_editingId != null) 'status': _status,
     };
 
+    final photosToUpload = List<XFile>.of(_selectedPhotos);
+    final editingId = _editingId;
     setState(() => _saving = true);
 
-    final res = _editingId == null
+    final res = editingId == null
         ? await ApiService.post('/job-posts', body: body)
-        : await ApiService.put('/job-posts/$_editingId', body: body);
+        : await ApiService.put('/job-posts/$editingId', body: body);
 
     if (!mounted) return;
-    setState(() => _saving = false);
 
     if (!res.ok) {
+      setState(() => _saving = false);
       _aviso(res.message);
       return;
     }
 
-    _aviso((res.data['message'] ?? 'Guardado correctamente').toString());
+    final jobPost = res.data['job_post'];
+    final postId =
+        editingId ?? (jobPost is Map ? (jobPost['id'] as num?)?.toInt() : null);
+    var photoUploadFailed = photosToUpload.isNotEmpty && postId == null;
+    if (photosToUpload.isNotEmpty && postId != null) {
+      final photoResponse = await ApiService.postFiles(
+        '/job-posts/$postId/photos',
+        field: 'photos[]',
+        files: photosToUpload,
+      );
+      photoUploadFailed = !photoResponse.ok;
+    }
+
+    if (!mounted) return;
+    setState(() => _saving = false);
     _cerrarForm();
     await _load(silent: true);
+    _aviso(
+      photoUploadFailed
+          ? 'El anuncio se guardó, pero no se pudieron subir las fotos. '
+                'Edita el anuncio para intentarlo de nuevo.'
+          : (res.data['message'] ?? 'Guardado correctamente').toString(),
+    );
   }
 
   Future<void> _eliminar(Map<String, dynamic> p) async {
@@ -433,14 +498,19 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
             children: [
               const Icon(Icons.wifi_off, size: 48, color: AppColors.outline),
               const SizedBox(height: 12),
-              Text('No se pudieron cargar tus anuncios',
-                  style: _ts(context, size: 16)),
+              Text(
+                'No se pudieron cargar tus anuncios',
+                style: _ts(context, size: 16),
+              ),
               const SizedBox(height: 4),
               Text(
                 'Revisa tu conexión y que el servidor esté encendido.',
                 textAlign: TextAlign.center,
-                style: _ts(context,
-                    size: 12, color: AppColors.onSurfaceVariant),
+                style: _ts(
+                  context,
+                  size: 12,
+                  color: AppColors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(onPressed: _load, child: const Text('Reintentar')),
@@ -466,22 +536,33 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Mis Anuncios',
-                        style: _ts(context,
-                            size: 22, weight: FontWeight.w600, spacing: -0.2)),
+                    Text(
+                      'Mis Anuncios',
+                      style: _ts(
+                        context,
+                        size: 22,
+                        weight: FontWeight.w600,
+                        spacing: -0.2,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'Gestiona tus publicaciones o crea un nuevo requerimiento',
-                      style: _ts(context,
-                          size: 12, color: AppColors.onSurfaceVariant),
+                      style: _ts(
+                        context,
+                        size: 12,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(999),
@@ -500,10 +581,12 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                     const SizedBox(width: 6),
                     Text(
                       abiertos == 1 ? '1 Abierto' : '$abiertos Abiertos',
-                      style: _ts(context,
-                          size: 10,
-                          weight: FontWeight.w700,
-                          color: AppColors.secondary),
+                      style: _ts(
+                        context,
+                        size: 10,
+                        weight: FontWeight.w700,
+                        color: AppColors.secondary,
+                      ),
                     ),
                   ],
                 ),
@@ -537,15 +620,18 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                   ),
                 ),
                 icon: Icon(
-                    _formOpen ? Icons.close : Icons.add_circle_outline,
-                    size: 20),
+                  _formOpen ? Icons.close : Icons.add_circle_outline,
+                  size: 20,
+                ),
                 label: Text(
                   _formOpen ? 'Cerrar formulario' : 'Publicar nuevo anuncio',
-                  style: _ts(context,
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: AppColors.onPrimaryContainer,
-                      spacing: 0.3),
+                  style: _ts(
+                    context,
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: AppColors.onPrimaryContainer,
+                    spacing: 0.3,
+                  ),
                 ),
               ),
             ),
@@ -562,16 +648,21 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
             children: [
               Text(
                 'PUBLICACIONES RECIENTES',
-                style: _ts(context,
-                    size: 10,
-                    weight: FontWeight.w700,
-                    color: AppColors.outline,
-                    spacing: 0.8),
+                style: _ts(
+                  context,
+                  size: 10,
+                  weight: FontWeight.w700,
+                  color: AppColors.outline,
+                  spacing: 0.8,
+                ),
               ),
               Text(
                 'Las más nuevas primero',
-                style: _ts(context,
-                    size: 12, color: AppColors.onSurfaceVariant),
+                style: _ts(
+                  context,
+                  size: 12,
+                  color: AppColors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -601,10 +692,14 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                     )
                   : TextButton(
                       onPressed: _loadMore,
-                      child: Text('Cargar más',
-                          style: _ts(context,
-                              weight: FontWeight.w600,
-                              color: AppColors.secondary)),
+                      child: Text(
+                        'Cargar más',
+                        style: _ts(
+                          context,
+                          weight: FontWeight.w600,
+                          color: AppColors.secondary,
+                        ),
+                      ),
                     ),
             ),
 
@@ -624,17 +719,21 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.campaign_outlined,
-              size: 48, color: AppColors.outline),
+          const Icon(
+            Icons.campaign_outlined,
+            size: 48,
+            color: AppColors.outline,
+          ),
           const SizedBox(height: 12),
-          Text('Aún no tienes anuncios',
-              style: _ts(context, size: 16, weight: FontWeight.w600)),
+          Text(
+            'Aún no tienes anuncios',
+            style: _ts(context, size: 16, weight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
           Text(
             'Toca «Publicar nuevo anuncio» para crear el primero.',
             textAlign: TextAlign.center,
-            style:
-                _ts(context, size: 12, color: AppColors.onSurfaceVariant),
+            style: _ts(context, size: 12, color: AppColors.onSurfaceVariant),
           ),
         ],
       ),
@@ -653,24 +752,31 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.lightbulb_outline,
-                size: 24, color: AppColors.secondary),
+            child: Icon(
+              Icons.lightbulb_outline,
+              size: 24,
+              color: AppColors.secondary,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Mantén tus anuncios al día',
-                    style: _ts(context, size: 16, weight: FontWeight.w600)),
+                Text(
+                  'Mantén tus anuncios al día',
+                  style: _ts(context, size: 16, weight: FontWeight.w600),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Los trabajadores ven tus anuncios mientras estén abiertos. '
                   'Cuando resuelvas el problema, edítalo y márcalo como Cerrado.',
-                  style: _ts(context,
-                      size: 12,
-                      color: AppColors.onSurfaceVariant,
-                      height: 1.4),
+                  style: _ts(
+                    context,
+                    size: 12,
+                    color: AppColors.onSurfaceVariant,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -706,8 +812,11 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                     color: AppColors.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.post_add,
-                      size: 20, color: AppColors.secondary),
+                  child: const Icon(
+                    Icons.post_add,
+                    size: 20,
+                    color: AppColors.secondary,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -722,8 +831,11 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                         editando
                             ? 'Modifica los datos y guarda los cambios'
                             : 'Detalla tu problema para que te encuentren',
-                        style: _ts(context,
-                            size: 12, color: AppColors.onSurfaceVariant),
+                        style: _ts(
+                          context,
+                          size: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -737,8 +849,11 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                       shape: BoxShape.circle,
                       color: AppColors.surfaceContainerHigh,
                     ),
-                    child: const Icon(Icons.close,
-                        size: 18, color: AppColors.onSurfaceVariant),
+                    child: const Icon(
+                      Icons.close,
+                      size: 18,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -751,9 +866,8 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               controller: _titleCtrl,
               hint: 'Ej: Puerta de entrada atascada',
               maxLength: 120,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Escribe un título'
-                  : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Escribe un título' : null,
             ),
             const SizedBox(height: 16),
 
@@ -767,8 +881,10 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               dropdownColor: AppColors.surfaceContainerHigh,
               icon: const Icon(Icons.expand_more, color: AppColors.outline),
               style: _ts(context),
-              hint: Text('Selecciona especialidad',
-                  style: _ts(context, color: AppColors.outline)),
+              hint: Text(
+                'Selecciona especialidad',
+                style: _ts(context, color: AppColors.outline),
+              ),
               decoration: _decoration(),
               items: [
                 ..._trades.map(
@@ -835,33 +951,43 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                 onTap: _elegirFecha,
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 13,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.event,
-                          size: 18, color: AppColors.outline),
+                      const Icon(
+                        Icons.event,
+                        size: 18,
+                        color: AppColors.outline,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           _date == null
                               ? 'Seleccionar fecha'
                               : _showDate(_date!),
-                          style: _ts(context,
-                              color: _date == null
-                                  ? AppColors.outline
-                                  : AppColors.onSurface),
+                          style: _ts(
+                            context,
+                            color: _date == null
+                                ? AppColors.outline
+                                : AppColors.onSurface,
+                          ),
                         ),
                       ),
                       if (_date != null)
                         GestureDetector(
                           onTap: () => setState(() => _date = null),
-                          child: const Icon(Icons.close,
-                              size: 18, color: AppColors.outline),
+                          child: const Icon(
+                            Icons.close,
+                            size: 18,
+                            color: AppColors.outline,
+                          ),
                         ),
                     ],
                   ),
@@ -874,8 +1000,7 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               label: 'Descripción detallada',
               required: true,
               controller: _descCtrl,
-              hint:
-                  'Describe qué ocurre, cuándo comenzó y tu disponibilidad horaria...',
+              hint: 'Describe qué ocurre, cuándo comenzó y tu disponibilidad horaria...',
               maxLines: 4,
               maxLength: 2000,
               validator: (v) => (v == null || v.trim().isEmpty)
@@ -884,7 +1009,7 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
             ),
             const SizedBox(height: 16),
 
-                        Container(
+            Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerLowest,
@@ -892,17 +1017,23 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 18, color: AppColors.secondary),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 18,
+                    color: AppColors.secondary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       (editando ? _editingDistrict : _clientDistrict) == null
                           ? 'Completa tu perfil para poder publicar'
                           : '${editando ? 'Zona del anuncio' : 'Se publicará en'}: '
-                              '${editando ? _editingDistrict : _clientDistrict}',
-                      style: _ts(context,
-                          size: 12, color: AppColors.onSurfaceVariant),
+                                '${editando ? _editingDistrict : _clientDistrict}',
+                      style: _ts(
+                        context,
+                        size: 12,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -915,8 +1046,9 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               controller: _budgetCtrl,
               hint: 'Déjalo vacío para "A cotizar"',
               icon: Icons.payments_outlined,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               validator: (v) {
                 final t = (v ?? '').trim();
                 if (t.isEmpty) return null;
@@ -942,6 +1074,53 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                 }
                 return null;
               },
+            ),
+            const SizedBox(height: 16),
+
+            const _FieldLabel('Fotos del problema (opcional)'),
+            const SizedBox(height: 6),
+            Text(
+              'Agrega hasta 5 fotos para que los trabajadores entiendan mejor '
+              'el problema. Máximo 5 MB por foto.',
+              style: _ts(
+                context,
+                size: 12,
+                color: AppColors.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            if (_existingPhotosCount > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Este anuncio ya tiene $_existingPhotosCount fotos; se conservarán.',
+                style: _ts(context, size: 12, color: AppColors.secondary),
+              ),
+            ],
+            if (_selectedPhotos.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: List.generate(_selectedPhotos.length, (index) {
+                  final photo = _selectedPhotos[index];
+                  return _SelectedPostPhoto(
+                    photo: photo,
+                    onRemove: _saving
+                        ? null
+                        : () => setState(() => _selectedPhotos.removeAt(index)),
+                  );
+                }),
+              ),
+            ],
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _elegirFotos,
+              icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+              label: Text(
+                _existingPhotosCount + _selectedPhotos.length >= 5
+                    ? 'Límite de fotos alcanzado'
+                    : 'Añadir fotos',
+              ),
             ),
 
             if (editando) ...[
@@ -986,10 +1165,14 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
               children: [
                 TextButton(
                   onPressed: _saving ? null : _cerrarForm,
-                  child: Text('Cancelar',
-                      style: _ts(context,
-                          weight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant)),
+                  child: Text(
+                    'Cancelar',
+                    style: _ts(
+                      context,
+                      weight: FontWeight.w600,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
@@ -998,7 +1181,9 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                     backgroundColor: AppColors.primaryContainer,
                     foregroundColor: AppColors.onPrimaryContainer,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 14),
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -1014,15 +1199,86 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
                         )
                       : Text(
                           editando ? 'Guardar cambios' : 'Publicar anuncio',
-                          style: _ts(context,
-                              weight: FontWeight.w600,
-                              color: AppColors.onPrimaryContainer),
+                          style: _ts(
+                            context,
+                            weight: FontWeight.w600,
+                            color: AppColors.onPrimaryContainer,
+                          ),
                         ),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SelectedPostPhoto extends StatefulWidget {
+  final XFile photo;
+  final VoidCallback? onRemove;
+
+  const _SelectedPostPhoto({required this.photo, required this.onRemove});
+
+  @override
+  State<_SelectedPostPhoto> createState() => _SelectedPostPhotoState();
+}
+
+class _SelectedPostPhotoState extends State<_SelectedPostPhoto> {
+  late final Future<Uint8List> _bytes = widget.photo.readAsBytes();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 76,
+      height: 76,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: FutureBuilder<Uint8List>(
+              future: _bytes,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const ColoredBox(
+                    color: AppColors.surfaceContainer,
+                    child: Center(
+                      child: Icon(Icons.broken_image_outlined,
+                          color: AppColors.outline),
+                    ),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const ColoredBox(
+                    color: AppColors.surfaceContainer,
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                }
+                return Image.memory(snapshot.data!, fit: BoxFit.cover);
+              },
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: widget.onRemove,
+                customBorder: const CircleBorder(),
+                child: const Padding(
+                  padding: EdgeInsets.all(3),
+                  child: Icon(Icons.close, size: 16, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1051,11 +1307,13 @@ class _FieldLabel extends StatelessWidget {
             ),
         ],
       ),
-      style: _ts(context,
-          size: 12,
-          weight: FontWeight.w600,
-          color: AppColors.onSurfaceVariant,
-          spacing: 0.3),
+      style: _ts(
+        context,
+        size: 12,
+        weight: FontWeight.w600,
+        color: AppColors.onSurfaceVariant,
+        spacing: 0.3,
+      ),
     );
   }
 }
@@ -1094,8 +1352,7 @@ class _LabeledField extends StatelessWidget {
           controller: controller,
           maxLines: maxLines,
           maxLength: maxLength,
-          keyboardType:
-              maxLines > 1 ? TextInputType.multiline : keyboardType,
+          keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
           validator: validator,
           style: _ts(context),
           decoration: _decoration(hint: hint, icon: icon),
@@ -1128,8 +1385,9 @@ class _ChoicePill extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
         decoration: BoxDecoration(
-          color:
-              selected ? color.withAlpha(38) : AppColors.surfaceContainerLowest,
+          color: selected
+              ? color.withAlpha(38)
+              : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -1202,8 +1460,13 @@ class _Badge extends StatelessWidget {
           ],
           Text(
             text,
-            style: _ts(context,
-                size: 10, weight: FontWeight.w700, color: fg, spacing: 0.4),
+            style: _ts(
+              context,
+              size: 10,
+              weight: FontWeight.w700,
+              color: fg,
+              spacing: 0.4,
+            ),
           ),
         ],
       ),
@@ -1241,9 +1504,15 @@ class _ActionButton extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: fg),
               const SizedBox(width: 6),
-              Text(label,
-                  style: _ts(context,
-                      size: 12, weight: FontWeight.w600, color: fg)),
+              Text(
+                label,
+                style: _ts(
+                  context,
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: fg,
+                ),
+              ),
             ],
           ),
         ),
@@ -1270,7 +1539,9 @@ class _PostCard extends StatelessWidget {
     final urgent = post['urgency'] == 'urgent';
     final trade = post['trade'];
     final tradeName =
-        (trade is Map ? trade['name'] : null) ?? post['other_trade'] ?? 'Sin oficio';
+        (trade is Map ? trade['name'] : null) ??
+        post['other_trade'] ??
+        'Sin oficio';
     final budget = _toDouble(post['budget']);
     final date = _parseDate(post['desired_date']);
     final link = (post['location_link'] ?? '').toString();
@@ -1337,8 +1608,12 @@ class _PostCard extends StatelessWidget {
           // Título y descripción
           Text(
             (post['title'] ?? '').toString(),
-            style: _ts(context,
-                size: 18, weight: FontWeight.w600, height: 24 / 18),
+            style: _ts(
+              context,
+              size: 18,
+              weight: FontWeight.w600,
+              height: 24 / 18,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1362,15 +1637,17 @@ class _PostCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined,
-                        size: 18, color: AppColors.secondary),
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 18,
+                      color: AppColors.secondary,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         (post['district'] ?? '').toString(),
                         overflow: TextOverflow.ellipsis,
-                        style: _ts(context,
-                            size: 12, weight: FontWeight.w600),
+                        style: _ts(context, size: 12, weight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1391,13 +1668,19 @@ class _PostCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.event,
-                          size: 18, color: AppColors.outline),
+                      const Icon(
+                        Icons.event,
+                        size: 18,
+                        color: AppColors.outline,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'Para el ${_showDate(date)}',
-                        style: _ts(context,
-                            size: 12, color: AppColors.onSurfaceVariant),
+                        style: _ts(
+                          context,
+                          size: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -1411,15 +1694,20 @@ class _PostCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.map_outlined,
-                              size: 16, color: AppColors.secondary),
+                          const Icon(
+                            Icons.map_outlined,
+                            size: 16,
+                            color: AppColors.secondary,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             'Ver ubicación en mapa',
-                            style: _ts(context,
-                                size: 12,
-                                weight: FontWeight.w600,
-                                color: AppColors.secondary),
+                            style: _ts(
+                              context,
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: AppColors.secondary,
+                            ),
                           ),
                         ],
                       ),
@@ -1437,17 +1725,22 @@ class _PostCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.schedule,
-                        size: 14, color: AppColors.outline),
+                    const Icon(
+                      Icons.schedule,
+                      size: 14,
+                      color: AppColors.outline,
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         _ago(post['created_at']),
                         overflow: TextOverflow.ellipsis,
-                        style: _ts(context,
-                            size: 10,
-                            weight: FontWeight.w700,
-                            color: AppColors.outline),
+                        style: _ts(
+                          context,
+                          size: 10,
+                          weight: FontWeight.w700,
+                          color: AppColors.outline,
+                        ),
                       ),
                     ),
                   ],

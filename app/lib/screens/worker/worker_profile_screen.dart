@@ -519,18 +519,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/avatar_default.png',
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.person,
-                            size: 44,
-                            color: AppColors.onSurfaceVariant,
-                          );
-                        },
+                      child: const Icon(
+                        Icons.person,
+                        size: 44,
+                        color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ),

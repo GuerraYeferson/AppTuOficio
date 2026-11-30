@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import 'worker_job_posts_screen.dart';
 import 'worker_profile_screen.dart';
 
 class WorkerShell extends StatefulWidget {
@@ -138,8 +139,7 @@ class _WorkerShellState extends State<WorkerShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const _PantallaPendiente(
-              icon: Icons.campaign, nombre: 'Anuncios de clientes'),
+          WorkerJobPostsScreen(enabled: _profileDone),
           WorkerProfileScreen(
             onProfileSaved: () => setState(() => _profileDone = true),
           ),
@@ -230,41 +230,6 @@ class _NavItem extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PantallaPendiente extends StatelessWidget {
-  final IconData icon;
-  final String nombre;
-
-  const _PantallaPendiente({required this.icon, required this.nombre});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: AppColors.outline),
-          const SizedBox(height: 12),
-          Text(
-            nombre,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pantalla pendiente',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.onSurfaceVariant),
-          ),
-        ],
       ),
     );
   }

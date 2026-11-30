@@ -6,6 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\JobPost;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class JobPostController extends Controller
 {
@@ -16,6 +21,7 @@ class JobPostController extends Controller
         $query = JobPost::with([
             'trade:id,name',
             'user.clientProfile:id,user_id,first_name,last_name',
+            'photos:id,job_post_id',
         ]);
 
         if ($user->isClient()) {
@@ -35,6 +41,18 @@ class JobPostController extends Controller
 
         if ($request->filled('urgency')) {
             $query->where('urgency', $request->string('urgency'));
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->string('search')->toString();
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('other_trade', 'like', "%{$search}%")
+                    ->orWhere('district', 'like', "%{$search}%")
+                    ->orWhereHas('trade', fn ($trade) => $trade
+                        ->where('name', 'like', "%{$search}%"));
+            });
         }
 
         $posts = $query->latest()->paginate(10);
@@ -59,7 +77,7 @@ class JobPostController extends Controller
         $data['district'] = $user->clientProfile->district; // viene del perfil
 
         $post = $user->jobPosts()->create($data);
-        $post->load('trade:id,name');
+        $post->load('trade:id,name', 'photos:id,job_post_id');
 
         return response()->json([
             'message' => 'Anuncio creado correctamente',
@@ -72,6 +90,7 @@ class JobPostController extends Controller
         $post = JobPost::with([
             'trade:id,name',
             'user.clientProfile:id,user_id,first_name,last_name,district',
+            'photos:id,job_post_id',
         ])->find($id);
 
         if (! $post) {
@@ -86,6 +105,85 @@ class JobPostController extends Controller
         }
 
         return response()->json(['job_post' => $post]);
+    }
+
+    public function uploadPhotos(Request $request, int $id): JsonResponse
+    {
+        $post = JobPost::find($id);
+
+        if (! $post) {
+            return response()->json(['message' => 'Anuncio no encontrado'], 404);
+        }
+
+        if ($post->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'No puedes modificar este anuncio'], 403);
+        }
+
+        $data = $request->validate([
+            'photos' => ['required', 'array', 'min:1', 'max:5'],
+            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        if ($post->photos()->count() + count($data['photos']) > 5) {
+            return response()->json([
+                'message' => 'Cada anuncio permite un máximo de 5 fotos.',
+            ], 422);
+        }
+
+        $storedPaths = [];
+
+        try {
+            $photos = DB::transaction(function () use ($post, $data, &$storedPaths) {
+                $records = [];
+
+                foreach ($data['photos'] as $file) {
+                    $path = $file->store("job-posts/{$post->id}", 'local');
+                    if ($path === false) {
+                        throw new RuntimeException('No se pudo guardar una foto del anuncio.');
+                    }
+
+                    $storedPaths[] = $path;
+                    $records[] = ['path' => $path];
+                }
+
+                $post->photos()->createMany($records);
+
+                return $post->photos()->get();
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($storedPaths);
+            throw $exception;
+        }
+
+        return response()->json([
+            'message' => 'Fotos agregadas correctamente.',
+            'photos' => $photos,
+        ], 201);
+    }
+
+    public function showPhoto(Request $request, int $id, int $photoId): Response
+    {
+        $post = JobPost::find($id);
+
+        if (! $post) {
+            return response()->json(['message' => 'Anuncio no encontrado'], 404);
+        }
+
+        if (
+            $post->user_id !== $request->user()->id
+            && ! ($request->user()->isWorker() && $post->status === 'open')
+        ) {
+            return response()->json(['message' => 'No tienes acceso a esta foto'], 403);
+        }
+
+        $photo = $post->photos()->find($photoId);
+        if (! $photo || ! Storage::disk('local')->exists($photo->path)) {
+            return response()->json(['message' => 'Foto no encontrada'], 404);
+        }
+
+        return response()->file(Storage::disk('local')->path($photo->path), [
+            'Cache-Control' => 'private, max-age=300',
+        ]);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -104,7 +202,7 @@ class JobPostController extends Controller
         $data = $this->cleanData($data);
 
         $post->update($data);
-        $post->load('trade:id,name');
+        $post->load('trade:id,name', 'photos:id,job_post_id');
 
         return response()->json([
             'message' => 'Anuncio actualizado correctamente',
