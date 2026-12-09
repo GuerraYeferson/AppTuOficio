@@ -17,6 +17,7 @@ class ClientShell extends StatefulWidget {
 
 class _ClientShellState extends State<ClientShell> {
   late int _index;
+  late bool _profileDone;
 
   static const _titles = [
     'Trabajadores',
@@ -28,8 +29,16 @@ class _ClientShellState extends State<ClientShell> {
   @override
   void initState() {
     super.initState();
-    // Si el perfil está incompleto, se abre directo en "Mi perfil"
-    _index = widget.user['profile_completed'] == true ? 0 : 2;
+    _profileDone = widget.user['profile_completed'] == true;
+    _index = _profileDone ? 0 : 3;
+  }
+
+  void _onProfileSaved() {
+    if (_profileDone) return;
+    setState(() {
+      _profileDone = true;
+      _index = 0;
+    });
   }
 
   @override
@@ -116,10 +125,17 @@ class _ClientShellState extends State<ClientShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          ClientWorkersScreen(onOpenProfile: () => setState(() => _index = 3)),
+          ClientWorkersScreen(
+            profileCompleted: _profileDone,
+            onOpenProfile: () => setState(() => _index = 3),
+          ),
           const ClientPostsScreen(),
           const RequestsScreen(isClient: true),
-          ClientProfileScreen(user: widget.user),
+          ClientProfileScreen(
+            user: widget.user,
+            onProfileSaved: _onProfileSaved,
+            isVisible: _index == 3,
+          ),
         ],
       ),
       bottomNavigationBar: Container(

@@ -10,8 +10,13 @@ import 'client_worker_profile_screen.dart';
 
 class ClientWorkersScreen extends StatefulWidget {
   final VoidCallback onOpenProfile;
+  final bool profileCompleted;
 
-  const ClientWorkersScreen({super.key, required this.onOpenProfile});
+  const ClientWorkersScreen({
+    super.key,
+    required this.onOpenProfile,
+    required this.profileCompleted,
+  });
 
   @override
   State<ClientWorkersScreen> createState() => _ClientWorkersScreenState();
@@ -42,6 +47,14 @@ class _ClientWorkersScreenState extends State<ClientWorkersScreen> {
     super.initState();
     _scrollController.addListener(_onScroll);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ClientWorkersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.profileCompleted && widget.profileCompleted) {
+      _load();
+    }
   }
 
   @override

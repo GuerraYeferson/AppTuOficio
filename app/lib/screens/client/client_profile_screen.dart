@@ -3,12 +3,20 @@ import 'package:flutter/material.dart';
 import '../../config/districts.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/change_password_dialog.dart';
 import '../welcome_screen.dart';
 
 class ClientProfileScreen extends StatefulWidget {
   final Map<String, dynamic> user;
+  final VoidCallback? onProfileSaved;
+  final bool isVisible;
 
-  const ClientProfileScreen({super.key, required this.user});
+  const ClientProfileScreen({
+    super.key,
+    required this.user,
+    this.onProfileSaved,
+    this.isVisible = false,
+  });
 
   @override
   State<ClientProfileScreen> createState() => _ClientProfileScreenState();
@@ -26,17 +34,25 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
   bool _loadError = false;
   bool _editing = false;
   bool _saving = false;
-  bool _notifWhatsapp = true; // solo visual
   bool _notifPush = true; // solo visual
 
   Map<String, dynamic> _user = {};
   Map<String, dynamic>? _profile;
   int _jobCount = 0;
+  int _completedJobsCount = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ClientProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible) {
+      _load();
+    }
   }
 
   @override
@@ -80,6 +96,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
         : null;
     _jobCount =
         postsRes.ok ? ((postsRes.data['total'] as num?)?.toInt() ?? 0) : 0;
+    _completedJobsCount = profileRes.ok
+        ? ((profileRes.data['completed_jobs_count'] as num?)?.toInt() ?? 0)
+        : 0;
     _fillControllers();
 
     setState(() {
@@ -114,6 +133,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final creatingProfile = _profile == null;
     setState(() => _saving = true);
 
     final body = {
@@ -141,6 +161,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
       _editing = false;
       _saving = false;
     });
+    if (creatingProfile) widget.onProfileSaved?.call();
     _aviso('Tus datos se guardaron correctamente');
   }
 
@@ -162,6 +183,21 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     await ApiService.clearToken();
     if (!mounted) return;
     _irABienvenida();
+  }
+
+  Future<void> _cambiarContrasena() async {
+    final data = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => const ChangePasswordDialog(),
+    );
+    if (data == null || !mounted) return;
+
+    setState(() => _saving = true);
+    final response = await ApiService.put('/password', body: data);
+    if (!mounted) return;
+
+    setState(() => _saving = false);
+    _aviso(response.message);
   }
 
   Future<void> _eliminarCuenta() async {
@@ -377,25 +413,14 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        const Expanded(
+        Expanded(
           child: _MetricCard(
             icon: Icons.handshake,
             iconColor: AppColors.secondary,
             iconBg: AppColors.surfaceContainerHighest,
-            value: '–',
-            valueColor: AppColors.onSurfaceVariant,
+            value: '$_completedJobsCount',
+            valueColor: AppColors.onSurface,
             label: 'Trabajos contratados',
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _MetricCard(
-            icon: Icons.star,
-            iconColor: AppColors.tertiary,
-            iconBg: AppColors.tertiaryContainer.withAlpha(77),
-            value: '–',
-            valueColor: AppColors.onSurfaceVariant,
-            label: 'Como empleador',
           ),
         ),
       ],
@@ -611,10 +636,10 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
             icon: Icons.lock_reset,
             iconColor: AppColors.primary,
             title: 'Cambiar contraseña',
-            subtitle: 'Disponible pronto',
+            subtitle: 'Actualiza tu contraseña de acceso',
             trailing: const Icon(Icons.chevron_right,
                 color: AppColors.outline),
-            onTap: () => _aviso('Cambiar contraseña estará disponible pronto'),
+            onTap: _cambiarContrasena,
           ),
           const SizedBox(height: 16),
           Text(
@@ -624,15 +649,6 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 weight: FontWeight.w700,
                 color: AppColors.onSurfaceVariant,
                 spacing: 0.8),
-          ),
-          const SizedBox(height: 8),
-          _SettingTile(
-            icon: Icons.chat_outlined,
-            iconColor: AppColors.secondary,
-            title: 'Avisos por WhatsApp',
-            subtitle: 'Nuevas ofertas directas a tu chat',
-            trailing: _switch(_notifWhatsapp,
-                (v) => setState(() => _notifWhatsapp = v)),
           ),
           const SizedBox(height: 8),
           _SettingTile(
