@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import 'worker_job_posts_screen.dart';
 import 'worker_profile_screen.dart';
+import '../shared/requests_screen.dart';
 
 class WorkerShell extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -17,7 +18,7 @@ class _WorkerShellState extends State<WorkerShell> {
   late int _index;
   late bool _profileDone;
 
-  static const _titles = ['Anuncios', 'Mi Perfil'];
+  static const _titles = ['Anuncios', 'Solicitudes', 'Mi Perfil'];
 
   @override
   void initState() {
@@ -28,7 +29,7 @@ class _WorkerShellState extends State<WorkerShell> {
   }
 
   void _goTo(int i) {
-    if (i == 0 && !_profileDone) {
+    if (i != 2 && !_profileDone) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(
@@ -113,7 +114,7 @@ class _WorkerShellState extends State<WorkerShell> {
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: GestureDetector(
-              onTap: () => setState(() => _index = 1),
+              onTap: () => setState(() => _index = 2),
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
@@ -140,6 +141,7 @@ class _WorkerShellState extends State<WorkerShell> {
         index: _index,
         children: [
           WorkerJobPostsScreen(enabled: _profileDone),
+          const RequestsScreen(isClient: false),
           WorkerProfileScreen(
             onProfileSaved: () => setState(() => _profileDone = true),
           ),
@@ -170,10 +172,17 @@ class _WorkerShellState extends State<WorkerShell> {
                 ),
                 const SizedBox(width: 8),
                 _NavItem(
-                  icon: Icons.person,
-                  label: 'Mi perfil',
+                  icon: Icons.inbox_outlined,
+                  label: 'Solicitudes',
                   selected: _index == 1,
                   onTap: () => _goTo(1),
+                ),
+                const SizedBox(width: 8),
+                _NavItem(
+                  icon: Icons.person,
+                  label: 'Mi perfil',
+                  selected: _index == 2,
+                  onTap: () => _goTo(2),
                 ),
               ],
             ),

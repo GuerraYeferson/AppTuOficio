@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../config/districts.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/password_dialog.dart';
+import '../../widgets/worker_reviews.dart';
 import '../welcome_screen.dart';
 
 const _emerald = Color(0xFF34D399);
@@ -112,6 +113,15 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   List<String> _namesFromProfile() {
     final list = (_profile?['trades'] as List?) ?? [];
     return list.map((e) => (e as Map)['name'].toString()).toList();
+  }
+
+  List<Map<String, dynamic>> _reviewsFromProfile() {
+    final value = _profile?['reviews'];
+    if (value is! List) return [];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   List<String> _splitOthers(dynamic v) {
@@ -384,6 +394,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             _buildPreferencias(),
             const SizedBox(height: 16),
             _buildAcciones(),
+            if (!_editing && _profile != null) ...[
+              const SizedBox(height: 16),
+              WorkerReviewsSection(reviews: _reviewsFromProfile()),
+            ],
             const SizedBox(height: 16),
             _buildFooter(),
           ],

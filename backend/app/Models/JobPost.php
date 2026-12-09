@@ -36,6 +36,14 @@ class JobPost extends Model
         static::deleting(function (JobPost $jobPost) {
             Storage::disk('local')->delete($jobPost->photos()->pluck('path')->all());
         });
+
+        static::updated(function (JobPost $jobPost) {
+            if ($jobPost->wasChanged('status') && $jobPost->status !== 'open') {
+                $jobPost->jobRequests()
+                    ->where('status', 'pending')
+                    ->update(['status' => 'closed', 'updated_at' => now()]);
+            }
+        });
     }
 
     public function user(): BelongsTo
@@ -51,5 +59,10 @@ class JobPost extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(JobPostPhoto::class);
+    }
+
+    public function jobRequests(): HasMany
+    {
+        return $this->hasMany(JobRequest::class);
     }
 }

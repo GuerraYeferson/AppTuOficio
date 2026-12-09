@@ -12,6 +12,8 @@ class WorkerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = WorkerProfile::with('trades:id,name')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->where('is_available', true)
             ->whereHas('user', fn ($q) => $q->where('is_active', true));
 
@@ -53,6 +55,7 @@ class WorkerController extends Controller
     public function show(int $id): JsonResponse
     {
         $worker = WorkerProfile::with('trades:id,name')
+            ->withReviewDetails()
             ->whereHas('user', fn ($q) => $q->where('is_active', true))
             ->find($id);
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\WorkerProfile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,7 +16,9 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if ($user->isWorker()) {
-            $profile = $user->workerProfile()->with('trades:id,name')->first();
+            $profile = $this->workerProfileQuery()
+                ->where('user_id', $user->id)
+                ->first();
         } else {
             $profile = $user->clientProfile;
         }
@@ -42,7 +46,7 @@ class ProfileController extends Controller
 
             $profile = $user->workerProfile()->create(collect($data)->except('trade_ids')->all());
             $profile->trades()->sync($data['trade_ids'] ?? []);
-            $profile->load('trades:id,name');
+            $profile = $this->workerProfileQuery()->findOrFail($profile->id);
         } else {
             if ($user->clientProfile()->exists()) {
                 return response()->json(['message' => 'Tu perfil ya existe, usa la edición'], 409);
@@ -73,7 +77,7 @@ class ProfileController extends Controller
 
             $profile->update(collect($data)->except('trade_ids')->all());
             $profile->trades()->sync($data['trade_ids'] ?? []);
-            $profile->load('trades:id,name');
+            $profile = $this->workerProfileQuery()->findOrFail($profile->id);
         } else {
             $profile = $user->clientProfile;
 
@@ -89,6 +93,13 @@ class ProfileController extends Controller
             'message' => 'Perfil actualizado correctamente',
             'profile' => $profile,
         ]);
+    }
+
+    private function workerProfileQuery(): Builder
+    {
+        return WorkerProfile::query()
+            ->with('trades:id,name')
+            ->withReviewDetails();
     }
 
     /** Si eligió "Todo Tacna", se guarda solo eso */
