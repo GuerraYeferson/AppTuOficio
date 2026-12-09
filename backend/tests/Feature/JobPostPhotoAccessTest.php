@@ -16,6 +16,7 @@ class JobPostPhotoAccessTest extends TestCase
     public function test_workers_can_view_photos_for_open_posts_but_other_clients_cannot(): void
     {
         Storage::fake('local');
+        config(['filesystems.default' => 'local']);
 
         $client = User::factory()->create(['role' => 'client']);
         $post = JobPost::create([
@@ -37,10 +38,7 @@ class JobPostPhotoAccessTest extends TestCase
             ->assertJsonPath('job_post.photos.0.id', $photo->id);
         $photoResponse = $this->get("/api/job-posts/{$post->id}/photos/{$photo->id}")
             ->assertOk();
-        $this->assertSame(
-            'photo content',
-            $photoResponse->baseResponse->getFile()->getContent(),
-        );
+        $photoResponse->assertStreamedContent('photo content');
 
         Sanctum::actingAs(User::factory()->create(['role' => 'client']));
 

@@ -34,7 +34,8 @@ class JobPost extends Model
     protected static function booted(): void
     {
         static::deleting(function (JobPost $jobPost) {
-            Storage::disk('local')->delete($jobPost->photos()->pluck('path')->all());
+            Storage::disk(config('filesystems.default'))
+                ->delete($jobPost->photos()->pluck('path')->all());
         });
 
         static::updated(function (JobPost $jobPost) {

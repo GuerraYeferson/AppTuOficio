@@ -142,13 +142,14 @@ class JobPostController extends Controller
         }
 
         $storedPaths = [];
+        $disk = config('filesystems.default');
 
         try {
-            $photos = DB::transaction(function () use ($post, $data, &$storedPaths) {
+            $photos = DB::transaction(function () use ($post, $data, &$storedPaths, $disk) {
                 $records = [];
 
                 foreach ($data['photos'] as $file) {
-                    $path = $file->store("job-posts/{$post->id}", 'local');
+                    $path = $file->store("job-posts/{$post->id}", $disk);
                     if ($path === false) {
                         throw new RuntimeException('No se pudo guardar una foto del anuncio.');
                     }
@@ -162,7 +163,7 @@ class JobPostController extends Controller
                 return $post->photos()->get();
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($storedPaths);
+            Storage::disk($disk)->delete($storedPaths);
             throw $exception;
         }
 
@@ -188,12 +189,33 @@ class JobPostController extends Controller
         }
 
         $photo = $post->photos()->find($photoId);
-        if (! $photo || ! Storage::disk('local')->exists($photo->path)) {
+        $disk = Storage::disk(config('filesystems.default'));
+        if (! $photo || ! $disk->exists($photo->path)) {
             return response()->json(['message' => 'Foto no encontrada'], 404);
         }
 
-        return response()->file(Storage::disk('local')->path($photo->path), [
+        $stream = $disk->readStream($photo->path);
+        if (! is_resource($stream)) {
+            throw new RuntimeException('No se pudo leer la foto del anuncio.');
+        }
+
+        $mimeType = match (strtolower(pathinfo($photo->path, PATHINFO_EXTENSION))) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'application/octet-stream',
+        };
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
             'Cache-Control' => 'private, max-age=300',
+            'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
