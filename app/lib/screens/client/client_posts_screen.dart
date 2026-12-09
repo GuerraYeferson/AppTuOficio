@@ -283,6 +283,11 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
   }
 
   void _abrirEditar(Map<String, dynamic> p) {
+    if (p['status'] == 'closed') {
+      _aviso('Los anuncios cerrados solo se pueden eliminar.');
+      return;
+    }
+
     _limpiarForm();
     _titleCtrl.text = (p['title'] ?? '').toString();
     _descCtrl.text = (p['description'] ?? '').toString();
@@ -1747,14 +1752,16 @@ class _PostCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _ActionButton(
-                icon: Icons.edit_outlined,
-                label: 'Editar',
-                bg: AppColors.surfaceContainerHigh,
-                fg: AppColors.onSurface,
-                onTap: onEdit,
-              ),
-              const SizedBox(width: 8),
+              if (status != 'closed') ...[
+                _ActionButton(
+                  icon: Icons.edit_outlined,
+                  label: 'Editar',
+                  bg: AppColors.surfaceContainerHigh,
+                  fg: AppColors.onSurface,
+                  onTap: onEdit,
+                ),
+                const SizedBox(width: 8),
+              ],
               _ActionButton(
                 icon: Icons.delete_outline,
                 label: 'Eliminar',

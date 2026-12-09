@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import 'client_posts_screen.dart';
 import 'client_profile_screen.dart';
 import 'client_workers_screen.dart';
+import '../shared/requests_screen.dart';
 
 class ClientShell extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -17,7 +18,12 @@ class ClientShell extends StatefulWidget {
 class _ClientShellState extends State<ClientShell> {
   late int _index;
 
-  static const _titles = ['Trabajadores', 'Mis anuncios', 'Mi Perfil'];
+  static const _titles = [
+    'Trabajadores',
+    'Mis anuncios',
+    'Solicitudes',
+    'Mi Perfil',
+  ];
 
   @override
   void initState() {
@@ -110,8 +116,9 @@ class _ClientShellState extends State<ClientShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          ClientWorkersScreen(onOpenProfile: () => setState(() => _index = 2)),
+          ClientWorkersScreen(onOpenProfile: () => setState(() => _index = 3)),
           const ClientPostsScreen(),
+          const RequestsScreen(isClient: true),
           ClientProfileScreen(user: widget.user),
         ],
       ),
@@ -146,10 +153,16 @@ class _ClientShellState extends State<ClientShell> {
                   onTap: () => setState(() => _index = 1),
                 ),
                 _NavItem(
-                  icon: Icons.person,
-                  label: 'Mi perfil',
+                  icon: Icons.inbox_outlined,
+                  label: 'Solicitudes',
                   selected: _index == 2,
                   onTap: () => setState(() => _index = 2),
+                ),
+                _NavItem(
+                  icon: Icons.person,
+                  label: 'Mi perfil',
+                  selected: _index == 3,
+                  onTap: () => setState(() => _index = 3),
                 ),
               ],
             ),

@@ -253,12 +253,49 @@ class _WorkerJobPostsScreenState extends State<WorkerJobPostsScreen> {
         post: details,
         onApply: () {
           Navigator.of(context).pop();
-          _showMessage(
-            'Las postulaciones estarán disponibles cuando se implemente Solicitudes.',
-          );
+          _applyForPost(details);
         },
       ),
     );
+  }
+
+  Future<void> _applyForPost(Map<String, dynamic> post) async {
+    final messageController = TextEditingController();
+    final message = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Postular al anuncio'),
+        content: TextField(
+          controller: messageController,
+          maxLength: 1000,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Mensaje (opcional)',
+            hintText: 'Preséntate y explica cómo puedes ayudar',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, messageController.text),
+            child: const Text('Enviar postulación'),
+          ),
+        ],
+      ),
+    );
+    messageController.dispose();
+    if (!mounted || message == null) return;
+
+    final response = await ApiService.post(
+      '/job-posts/${post['id']}/applications',
+      body: {'message': message.trim()},
+    );
+    if (!mounted) return;
+    _showMessage(response.message);
   }
 
   void _showMessage(String message) {

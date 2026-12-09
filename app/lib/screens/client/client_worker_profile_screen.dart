@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../widgets/worker_reviews.dart';
 
 class ClientWorkerProfileScreen extends StatelessWidget {
   final Map<String, dynamic> worker;
+  final VoidCallback? onContact;
 
-  const ClientWorkerProfileScreen({super.key, required this.worker});
+  const ClientWorkerProfileScreen({
+    super.key,
+    required this.worker,
+    this.onContact,
+  });
 
   String get _name =>
       '${worker['first_name'] ?? ''} ${worker['last_name'] ?? ''}'.trim();
@@ -41,6 +47,15 @@ class ClientWorkerProfileScreen extends StatelessWidget {
     ..._trades.map((trade) => (trade['name'] ?? '').toString()),
     ..._otherTrades,
   ];
+
+  List<Map<String, dynamic>> get _reviews {
+    final value = worker['reviews'];
+    if (value is! List) return [];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
 
   String get _initials {
     return _name
@@ -86,14 +101,24 @@ class ClientWorkerProfileScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildHero(isAvailable),
+              if (isAvailable && onContact != null) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: onContact,
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('Contactar trabajador'),
+                ),
+              ],
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(child: _ExperienceCard(years: years)),
                   const SizedBox(width: 9),
-                  const Expanded(child: _ReviewsCard()),
+                  Expanded(child: _ReviewsCard(worker: worker)),
                 ],
               ),
+              const SizedBox(height: 10),
+              WorkerReviewsSection(reviews: _reviews),
               const SizedBox(height: 10),
               _ProfileSection(
                 icon: Icons.engineering_outlined,
@@ -253,16 +278,24 @@ class _ExperienceCard extends StatelessWidget {
 }
 
 class _ReviewsCard extends StatelessWidget {
-  const _ReviewsCard();
+  final Map<String, dynamic> worker;
+
+  const _ReviewsCard({required this.worker});
 
   @override
   Widget build(BuildContext context) {
-    return const _StatCard(
+    final rating = double.tryParse(
+      worker['reviews_avg_rating']?.toString() ?? '',
+    );
+    final count = (worker['reviews_count'] as num?)?.toInt() ?? 0;
+    return _StatCard(
       title: 'Valoración',
       icon: Icons.star,
       iconColor: AppColors.tertiary,
-      value: '— / 5',
-      caption: 'Aún sin reseñas',
+      value: rating == null ? '0.0 / 5' : '${rating.toStringAsFixed(1)} / 5',
+      caption: count == 0
+          ? 'Aún sin reseñas'
+          : '$count ${count == 1 ? 'reseña' : 'reseñas'}',
     );
   }
 }

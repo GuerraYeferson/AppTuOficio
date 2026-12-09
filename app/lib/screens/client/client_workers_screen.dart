@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../config/districts.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/worker_reviews.dart';
 import 'client_worker_profile_screen.dart';
 
 class ClientWorkersScreen extends StatefulWidget {
@@ -234,9 +235,112 @@ class _ClientWorkersScreenState extends State<ClientWorkersScreen> {
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ClientWorkerProfileScreen(worker: details),
+        builder: (_) => ClientWorkerProfileScreen(
+          worker: details,
+          onContact: () => _contactWorker(details),
+        ),
       ),
     );
+  }
+
+  Future<void> _contactWorker(Map<String, dynamic> worker) async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Contactar trabajador'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.chat_outlined),
+              title: const Text('Contactar sin anuncio'),
+              subtitle: const Text('Inicia una conversación privada.'),
+              onTap: () => Navigator.pop(context, 'contact'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.work_outline),
+              title: const Text('Invitar para un anuncio'),
+              subtitle: const Text('Elige uno de tus anuncios abiertos.'),
+              onTap: () => Navigator.pop(context, 'invitation'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+
+    if (choice == 'contact') {
+      await _sendDirectContact(worker);
+    } else {
+      await _inviteForPost(worker);
+    }
+  }
+
+  Future<void> _sendDirectContact(Map<String, dynamic> worker) async {
+    final name = '${worker['first_name'] ?? ''} ${worker['last_name'] ?? ''}'
+        .trim();
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DirectContactDialog(
+        workerName: name.isEmpty ? 'este trabajador' : name,
+        onSubmit: (message) => ApiService.post(
+          '/workers/${worker['id']}/contacts',
+          body: {'message': message},
+        ),
+      ),
+    );
+    if (!mounted || sent != true) return;
+    _showMessage(
+      'Solicitud enviada. Podrás conversar cuando el trabajador acepte.',
+    );
+  }
+
+  Future<void> _inviteForPost(Map<String, dynamic> worker) async {
+    final postsResponse = await ApiService.get(
+      '/job-posts',
+      query: {'status': 'open', 'per_page': '100'},
+    );
+    if (!mounted) return;
+    if (!postsResponse.ok) {
+      _showMessage(postsResponse.message);
+      return;
+    }
+
+    final data = postsResponse.data['data'];
+    final posts = data is List
+        ? data
+              .whereType<Map>()
+              .map(Map<String, dynamic>.from)
+              .where((post) => post['status'] == 'open')
+              .toList()
+        : <Map<String, dynamic>>[];
+    if (posts.isEmpty) {
+      _showMessage('Publica un anuncio abierto antes de invitar.');
+      return;
+    }
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => _InviteWorkerDialog(
+        posts: posts,
+        onSubmit: (postId, message) => ApiService.post(
+          '/workers/${worker['id']}/invitations',
+          body: {'job_post_id': postId, 'message': message},
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == true) {
+      _showMessage('La invitación fue enviada.');
+    }
   }
 
   void _showMessage(String message) {
@@ -312,9 +416,7 @@ class _ClientWorkersScreenState extends State<ClientWorkersScreen> {
                 itemBuilder: (context, index) => _WorkerCard(
                   worker: _workers[index],
                   onTap: () => _openWorkerDetails(_workers[index]),
-                  onChatTap: () => _showMessage(
-                    'El chat estará disponible al iniciar una contratación desde Solicitudes.',
-                  ),
+                  onContactTap: () => _contactWorker(_workers[index]),
                 ),
               ),
             ),
@@ -508,12 +610,12 @@ class _TradeChip extends StatelessWidget {
 class _WorkerCard extends StatelessWidget {
   final Map<String, dynamic> worker;
   final VoidCallback onTap;
-  final VoidCallback onChatTap;
+  final VoidCallback onContactTap;
 
   const _WorkerCard({
     required this.worker,
     required this.onTap,
-    required this.onChatTap,
+    required this.onContactTap,
   });
 
   List<Map<String, dynamic>> get _trades {
@@ -614,6 +716,15 @@ class _WorkerCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        const SizedBox(height: 3),
+                        WorkerRatingStars(
+                          average: double.tryParse(
+                            worker['reviews_avg_rating']?.toString() ?? '',
+                          ),
+                          count:
+                              (worker['reviews_count'] as num?)?.toInt() ?? 0,
+                          size: 12,
+                        ),
                       ],
                     ),
                   ),
@@ -674,7 +785,7 @@ class _WorkerCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
-                    onPressed: onChatTap,
+                    onPressed: onContactTap,
                     style: TextButton.styleFrom(
                       backgroundColor: AppColors.primaryContainer,
                       foregroundColor: AppColors.onPrimaryContainer,
@@ -688,7 +799,7 @@ class _WorkerCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.chat_outlined, size: 17),
                     label: const Text(
-                      'Chatear',
+                      'Contactar',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -701,6 +812,205 @@ class _WorkerCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DirectContactDialog extends StatefulWidget {
+  final String workerName;
+  final Future<ApiResponse> Function(String message) onSubmit;
+
+  const _DirectContactDialog({
+    required this.workerName,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_DirectContactDialog> createState() => _DirectContactDialogState();
+}
+
+class _DirectContactDialogState extends State<_DirectContactDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _messageController = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _sending = true);
+    final response = await widget.onSubmit(_messageController.text.trim());
+    if (!mounted) return;
+
+    if (response.ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    setState(() => _sending = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(response.message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Iniciar contacto'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Cuéntale a ${widget.workerName} qué servicio necesitas.'),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _messageController,
+              enabled: !_sending,
+              autofocus: true,
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 1000,
+              decoration: const InputDecoration(
+                labelText: 'Descripción breve',
+                hintText: 'Describe el trabajo que necesitas realizar',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                final message = value?.trim() ?? '';
+                if (message.length < 10) {
+                  return 'Describe el servicio con al menos 10 caracteres.';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _sending ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _sending ? null : _submit,
+          child: _sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Enviar solicitud'),
+        ),
+      ],
+    );
+  }
+}
+
+class _InviteWorkerDialog extends StatefulWidget {
+  final List<Map<String, dynamic>> posts;
+  final Future<ApiResponse> Function(int postId, String message) onSubmit;
+
+  const _InviteWorkerDialog({required this.posts, required this.onSubmit});
+
+  @override
+  State<_InviteWorkerDialog> createState() => _InviteWorkerDialogState();
+}
+
+class _InviteWorkerDialogState extends State<_InviteWorkerDialog> {
+  final _messageController = TextEditingController();
+  late int _selectedPostId = (widget.posts.first['id'] as num).toInt();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _sending = true);
+    final response = await widget.onSubmit(
+      _selectedPostId,
+      _messageController.text.trim(),
+    );
+    if (!mounted) return;
+
+    if (response.ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    setState(() => _sending = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(response.message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Invitar trabajador'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<int>(
+            initialValue: _selectedPostId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Anuncio abierto'),
+            items: widget.posts
+                .map(
+                  (post) => DropdownMenuItem(
+                    value: (post['id'] as num).toInt(),
+                    child: Text(
+                      (post['title'] ?? 'Anuncio').toString(),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: _sending
+                ? null
+                : (value) {
+                    if (value != null) {
+                      setState(() => _selectedPostId = value);
+                    }
+                  },
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _messageController,
+            maxLength: 1000,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Mensaje (opcional)',
+              hintText: 'Cuéntale brevemente sobre el trabajo',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _sending ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _sending ? null : _submit,
+          child: _sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Enviar invitación'),
+        ),
+      ],
     );
   }
 }
