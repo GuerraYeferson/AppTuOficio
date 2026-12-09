@@ -10,13 +10,18 @@ class TradeSeeder extends Seeder
     public function run(): void
     {
         $trades = [
-            'Carpintería',
-            'Electricidad',
-            'Gasfitería',
-            'Pintura',
-            'Albañilería',
-            'Soldadura',
-            'Jardinería',
+            'Albañil',
+            'Electricista',
+            'Gasfitero',
+            'Pintor',
+            'Carpintero',
+            'Cerrajero',
+            'Soldador',
+            'Yesero',
+            'Techador',
+            'Jardinero',
+            'Cocinero',
+            'Paseador',
             'Limpieza',
         ];
 

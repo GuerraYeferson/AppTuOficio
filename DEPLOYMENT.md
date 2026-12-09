@@ -20,8 +20,16 @@ no se incluyen credenciales en el repositorio.
    `render.yaml`. Cuando Render solicite las variables secretas, ingresa
    `APP_KEY`, `DB_URL` y las credenciales de R2. El servicio escucha en `/up` y
    ejecuta las migraciones al iniciar.
-5. Después del primer despliegue, configura `APP_URL` con la URL HTTPS asignada
-   al servicio Render.
+5. Crea una cuenta de Resend, verifica un dominio o remitente autorizado y
+   configura en Render `RESEND_API_KEY` y `MAIL_FROM_ADDRESS`. El Blueprint
+   establece `MAIL_MAILER=resend`; el envío usa la API HTTPS, compatible con el
+   plan gratuito de Render. No pongas la clave en el repositorio ni la compartas
+   por el chat.
+6. Para crear el administrador inicial, configura `ADMIN_EMAIL` y `ADMIN_PASSWORD`
+   en las variables privadas del servicio Render. Usa una contraseña nueva y
+   segura de al menos 12 caracteres. Al arrancar, el contenedor inserta los
+   oficios de `TradeSeeder` y crea el administrador solo si esas dos variables
+   están configuradas; ambos seeders no duplican registros existentes.
 
 No uses el `.env` local en el servidor ni subas claves al repositorio.
 
