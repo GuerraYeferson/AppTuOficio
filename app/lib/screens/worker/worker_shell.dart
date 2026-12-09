@@ -24,8 +24,15 @@ class _WorkerShellState extends State<WorkerShell> {
   void initState() {
     super.initState();
     _profileDone = widget.user['profile_completed'] == true;
-    // Sin perfil completo, se abre directo en "Mi perfil"
-    _index = _profileDone ? 0 : 1;
+    _index = _profileDone ? 0 : 2;
+  }
+
+  void _onProfileSaved() {
+    if (_profileDone) return;
+    setState(() {
+      _profileDone = true;
+      _index = 0;
+    });
   }
 
   void _goTo(int i) {
@@ -142,9 +149,7 @@ class _WorkerShellState extends State<WorkerShell> {
         children: [
           WorkerJobPostsScreen(enabled: _profileDone),
           const RequestsScreen(isClient: false),
-          WorkerProfileScreen(
-            onProfileSaved: () => setState(() => _profileDone = true),
-          ),
+          WorkerProfileScreen(onProfileSaved: _onProfileSaved),
         ],
       ),
       bottomNavigationBar: Container(

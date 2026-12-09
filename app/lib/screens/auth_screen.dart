@@ -199,9 +199,23 @@ class _AuthScreenState extends State<AuthScreen> {
                           hint: 'Ej. Camila Morales o Juan Díaz',
                           icon: Icons.badge_outlined,
                           keyboardType: TextInputType.name,
-                          validator: (v) => (v == null || v.trim().length < 3)
-                              ? 'Escribe tu nombre completo'
-                              : null,
+                          maxLength: 50,
+                          validator: (v) {
+                            final name = v?.trim() ?? '';
+                            if (name.length < 3) {
+                              return 'Escribe tu nombre completo';
+                            }
+                            if (name.length > 50) {
+                              return 'El nombre no puede superar 50 caracteres';
+                            }
+                            if (!RegExp(
+                              r"^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$",
+                              unicode: true,
+                            ).hasMatch(name)) {
+                              return 'Usa solo letras, espacios, guiones o apóstrofes';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -379,34 +393,18 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 16),
 
                       // ---------- Botones sociales (aún sin función) ----------
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _SocialButton(
-                              label: 'Google',
-                              leading: const Text(
-                                'G',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF4285F4),
-                                ),
-                              ),
-                              onTap: () => _aviso(
-                                  'Ingreso con Google estará disponible pronto'),
-                            ),
+                      _SocialButton(
+                        label: 'Google',
+                        leading: const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF4285F4),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _SocialButton(
-                              label: 'Apple',
-                              leading: const Icon(Icons.apple,
-                                  size: 18, color: AppColors.onSurface),
-                              onTap: () => _aviso(
-                                  'Ingreso con Apple estará disponible pronto'),
-                            ),
-                          ),
-                        ],
+                        ),
+                        onTap: () => _aviso(
+                            'Ingreso con Google estará disponible pronto'),
                       ),
                     ],
                   ),
@@ -554,6 +552,7 @@ class _Field extends StatelessWidget {
   final Widget? suffix;
   final Widget? labelTrailing;
   final String? Function(String?)? validator;
+  final int? maxLength;
 
   const _Field({
     required this.label,
@@ -565,6 +564,7 @@ class _Field extends StatelessWidget {
     this.suffix,
     this.labelTrailing,
     this.validator,
+    this.maxLength,
   });
 
   @override
@@ -601,6 +601,7 @@ class _Field extends StatelessWidget {
           obscureText: obscure,
           keyboardType: keyboardType,
           validator: validator,
+          maxLength: maxLength,
           style: textTheme.bodyMedium?.copyWith(
             fontSize: 14,
             color: AppColors.onSurface,
@@ -615,6 +616,7 @@ class _Field extends StatelessWidget {
             ),
             prefixIcon: Icon(icon, size: 20, color: AppColors.outline),
             suffixIcon: suffix,
+            counterText: maxLength == null ? null : '',
             contentPadding:
                 const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
             border: border(),

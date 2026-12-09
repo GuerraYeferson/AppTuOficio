@@ -122,6 +122,10 @@ class JobRequestFlowTest extends TestCase
         $post->update(['status' => 'in_progress']);
 
         Sanctum::actingAs($client);
+        $this->getJson('/api/profile')
+            ->assertOk()
+            ->assertJsonPath('completed_jobs_count', 0);
+
         $this->postJson("/api/requests/{$jobRequest->id}/review", [
             'rating' => 5,
         ])->assertConflict();
@@ -129,6 +133,9 @@ class JobRequestFlowTest extends TestCase
         $this->postJson("/api/requests/{$jobRequest->id}/complete")
             ->assertOk()
             ->assertJsonPath('job_post.status', 'closed');
+        $this->getJson('/api/profile')
+            ->assertOk()
+            ->assertJsonPath('completed_jobs_count', 1);
         $this->postJson("/api/requests/{$jobRequest->id}/review", [
             'rating' => 5,
             'comment' => 'Excelente trabajo.',
@@ -159,6 +166,8 @@ class JobRequestFlowTest extends TestCase
         $this->getJson('/api/profile')
             ->assertOk()
             ->assertJsonPath('profile.reviews.0.rating', 5)
+            ->assertJsonPath('profile.reviews_avg_rating', 5)
+            ->assertJsonPath('profile.reviews_count', 1)
             ->assertJsonPath(
                 'profile.reviews.0.client.client_profile.first_name',
                 'Ana',
@@ -306,6 +315,9 @@ class JobRequestFlowTest extends TestCase
             ->assertJsonPath('job_request.status', 'completed')
             ->assertJsonPath('job_post', null);
         $this->assertNotNull($jobRequest->fresh()->completed_at);
+        $this->getJson('/api/profile')
+            ->assertOk()
+            ->assertJsonPath('completed_jobs_count', 1);
 
         $this->postJson("/api/requests/{$jobRequest->id}/review", [
             'rating' => 4,

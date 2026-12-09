@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../config/districts.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/change_password_dialog.dart';
 import '../../widgets/password_dialog.dart';
 import '../../widgets/worker_reviews.dart';
 import '../welcome_screen.dart';
@@ -36,7 +37,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool _editing = false;
   bool _saving = false;
   bool _togglingAvail = false;
-  bool _notifWhatsapp = true; // solo visual
   bool _notifPush = true; // solo visual
 
   Map<String, dynamic> _user = {};
@@ -298,6 +298,21 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     _irABienvenida();
   }
 
+  Future<void> _cambiarContrasena() async {
+    final data = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => const ChangePasswordDialog(),
+    );
+    if (data == null || !mounted) return;
+
+    setState(() => _saving = true);
+    final response = await ApiService.put('/password', body: data);
+    if (!mounted) return;
+
+    setState(() => _saving = false);
+    _aviso(response.message);
+  }
+
   Future<void> _eliminarCuenta() async {
     final pass = await showDialog<String>(
       context: context,
@@ -506,6 +521,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   Widget _buildIdentity() {
     final names = _namesFromProfile();
     final others = _splitOthers(_profile?['other_trades']);
+    final rating =
+        double.tryParse(_profile?['reviews_avg_rating']?.toString() ?? '') ??
+        0.0;
     final roleLine = [...names, ...others].isEmpty
         ? 'Trabajador'
         : [...names, ...others].join(', ');
@@ -643,8 +661,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     icon: Icons.star,
                     iconColor: AppColors.tertiary,
                     iconBg: AppColors.tertiaryContainer.withAlpha(77),
-                    value: '–',
-                    label: 'Calificación',
+                    value: '${rating.toStringAsFixed(1)} / 5',
+                    label: 'Calificación promedio',
                   ),
                 ),
                 Expanded(
@@ -987,16 +1005,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           ),
           const SizedBox(height: 16),
           _SettingTile(
-            icon: Icons.chat_outlined,
-            iconColor: _emerald,
-            title: 'Alertas vía WhatsApp',
-            subtitle: 'Nuevos avisos en tu zona',
-            value: _notifWhatsapp,
-            activeTrack: _emeraldDark,
-            onChanged: (v) => setState(() => _notifWhatsapp = v),
-          ),
-          const SizedBox(height: 8),
-          _SettingTile(
             icon: Icons.cell_tower,
             iconColor: AppColors.primary,
             title: 'Notificaciones Push',
@@ -1015,32 +1023,18 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            TextButton.icon(
-              onPressed: () =>
-                  _aviso('Cambiar contraseña estará disponible pronto'),
-              icon: const Icon(Icons.lock_reset,
-                  size: 16, color: AppColors.onSurfaceVariant),
-              label: Text('Cambiar contraseña',
-                  style: _t(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant)),
-            ),
-            TextButton.icon(
-              onPressed: () =>
-                  _aviso('Términos y privacidad estarán disponibles pronto'),
-              icon: const Icon(Icons.description_outlined,
-                  size: 16, color: AppColors.onSurfaceVariant),
-              label: Text('Términos y Privacidad',
-                  style: _t(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant)),
-            ),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _saving ? null : _cambiarContrasena,
+            icon: const Icon(Icons.lock_reset,
+                size: 16, color: AppColors.onSurfaceVariant),
+            label: Text('Cambiar contraseña',
+                style: _t(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: AppColors.onSurfaceVariant)),
+          ),
         ),
         const SizedBox(height: 8),
         Material(

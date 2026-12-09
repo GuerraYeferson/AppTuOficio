@@ -19,6 +19,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::delete('/me', [AuthController::class, 'destroy']);
+    Route::put('/password', [AuthController::class, 'changePassword']);
 
     Route::get('/trades', [TradeController::class, 'index']);
     Route::get('/districts', fn () => response()->json([

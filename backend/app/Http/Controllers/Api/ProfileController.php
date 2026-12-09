@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\JobRequest;
 use App\Models\WorkerProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,26 @@ class ProfileController extends Controller
             ], 404);
         }
 
-        return response()->json(['profile' => $profile]);
+        $completedJobsCount = 0;
+        if ($user->isClient()) {
+            $completedPostsCount = $user->jobPosts()
+                ->where('status', 'closed')
+                ->whereHas('jobRequests', fn ($query) => $query->where('status', 'accepted'))
+                ->count();
+            $completedContactsCount = JobRequest::query()
+                ->where('client_id', $user->id)
+                ->where('type', 'contact')
+                ->whereNull('job_post_id')
+                ->where('status', 'completed')
+                ->whereNotNull('completed_at')
+                ->count();
+            $completedJobsCount = $completedPostsCount + $completedContactsCount;
+        }
+
+        return response()->json([
+            'profile' => $profile,
+            'completed_jobs_count' => $completedJobsCount,
+        ]);
     }
 
     public function store(Request $request): JsonResponse

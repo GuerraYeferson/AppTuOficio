@@ -35,9 +35,12 @@ class JobPostPhotoAccessTest extends TestCase
         $this->getJson("/api/job-posts/{$post->id}")
             ->assertOk()
             ->assertJsonPath('job_post.photos.0.id', $photo->id);
-        $this->get("/api/job-posts/{$post->id}/photos/{$photo->id}")
-            ->assertOk()
-            ->assertContent('photo content');
+        $photoResponse = $this->get("/api/job-posts/{$post->id}/photos/{$photo->id}")
+            ->assertOk();
+        $this->assertSame(
+            'photo content',
+            $photoResponse->baseResponse->getFile()->getContent(),
+        );
 
         Sanctum::actingAs(User::factory()->create(['role' => 'client']));
 
