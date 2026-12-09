@@ -11,7 +11,13 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_URL
+        value: https://tuoficio-api-kx6p.onrender.com
       - key: APP_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
         sync: false
       - key: LOG_CHANNEL
         value: stderr
@@ -43,3 +49,11 @@ services:
         sync: false
       - key: AWS_USE_PATH_STYLE_ENDPOINT
         value: "true"
+      - key: MAIL_MAILER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: TuOficio

@@ -10,7 +10,8 @@
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
-        "league/flysystem-aws-s3-v3": "^3.25.1"
+        "league/flysystem-aws-s3-v3": "^3.25.1",
+        "resend/resend-laravel": "^1.7"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^6.0",

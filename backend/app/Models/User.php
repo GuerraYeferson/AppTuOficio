@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\PasswordResetNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -34,6 +35,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new PasswordResetNotification($token));
+    }
+
     public function clientProfile(): HasOne
     {
         return $this->hasOne(ClientProfile::class);
@@ -63,5 +69,4 @@ class User extends Authenticatable
     {
         return $this->role === 'admin';
     }
-    
 }
