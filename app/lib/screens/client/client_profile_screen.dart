@@ -34,7 +34,6 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
   bool _loadError = false;
   bool _editing = false;
   bool _saving = false;
-  bool _notifPush = true; // solo visual
 
   Map<String, dynamic> _user = {};
   Map<String, dynamic>? _profile;
@@ -94,8 +93,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     _profile = profileRes.ok
         ? Map<String, dynamic>.from(profileRes.data['profile'] as Map)
         : null;
-    _jobCount =
-        postsRes.ok ? ((postsRes.data['total'] as num?)?.toInt() ?? 0) : 0;
+    _jobCount = postsRes.ok
+        ? ((postsRes.data['total'] as num?)?.toInt() ?? 0)
+        : 0;
     _completedJobsCount = profileRes.ok
         ? ((profileRes.data['completed_jobs_count'] as num?)?.toInt() ?? 0)
         : 0;
@@ -230,11 +230,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     double? spacing,
   }) {
     return Theme.of(context).textTheme.bodyMedium!.copyWith(
-          fontSize: size,
-          fontWeight: weight,
-          color: color,
-          letterSpacing: spacing,
-        );
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: spacing,
+    );
   }
 
   @override
@@ -278,7 +278,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
           const SizedBox(height: 24),
           _buildDatos(),
           const SizedBox(height: 24),
-          _buildPreferencias(),
+          _buildSeguridad(),
           const SizedBox(height: 24),
           _buildAcciones(),
           const SizedBox(height: 16),
@@ -335,8 +335,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                       shape: BoxShape.circle,
                       color: AppColors.primaryContainer,
                     ),
-                    child: const Icon(Icons.photo_camera,
-                        size: 16, color: AppColors.onPrimary),
+                    child: const Icon(
+                      Icons.photo_camera,
+                      size: 16,
+                      color: AppColors.onPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -363,10 +366,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 Text(
                   'CLIENTE',
                   style: _t(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: AppColors.primary,
-                      spacing: 0.8),
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: AppColors.primary,
+                    spacing: 0.8,
+                  ),
                 ),
               ],
             ),
@@ -393,8 +397,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
       children: [
         Icon(icon, size: 16, color: AppColors.secondary),
         const SizedBox(width: 4),
-        Text(text,
-            style: _t(size: 12, color: AppColors.onSurfaceVariant)),
+        Text(text, style: _t(size: 12, color: AppColors.onSurfaceVariant)),
       ],
     );
   }
@@ -441,16 +444,23 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.badge_outlined,
-                    size: 22, color: AppColors.secondary),
+                const Icon(
+                  Icons.badge_outlined,
+                  size: 22,
+                  color: AppColors.secondary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Mis Datos',
-                      style: _t(size: 16, weight: FontWeight.w600)),
+                  child: Text(
+                    'Mis Datos',
+                    style: _t(size: 16, weight: FontWeight.w600),
+                  ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: _editing
                         ? AppColors.primaryContainer
@@ -516,10 +526,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 Text(
                   'DISTRITO',
                   style: _t(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: AppColors.onSurfaceVariant,
-                      spacing: 0.8),
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: AppColors.onSurfaceVariant,
+                    spacing: 0.8,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<String>(
@@ -527,33 +538,45 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                   value: _district,
                   isExpanded: true,
                   dropdownColor: AppColors.surfaceContainerHigh,
-                  icon: const Icon(Icons.location_on_outlined,
-                      size: 18, color: AppColors.outline),
+                  icon: const Icon(
+                    Icons.location_on_outlined,
+                    size: 18,
+                    color: AppColors.outline,
+                  ),
                   style: _t(),
-                  hint: Text('Selecciona tu distrito',
-                      style: _t(color: AppColors.outline)),
+                  hint: Text(
+                    'Selecciona tu distrito',
+                    style: _t(color: AppColors.outline),
+                  ),
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: _editing
                         ? AppColors.surfaceContainer
                         : AppColors.surfaceContainerLowest,
                     contentPadding: const EdgeInsets.symmetric(
-                        vertical: 13, horizontal: 16),
+                      vertical: 13,
+                      horizontal: 16,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide.none,
                     ),
-                    errorStyle:
-                        const TextStyle(color: AppColors.error, fontSize: 11),
+                    errorStyle: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 11,
+                    ),
                   ),
                   items: Districts.list
-                      .map((d) => DropdownMenuItem<String>(
-                            value: d,
-                            child: Text(d, overflow: TextOverflow.ellipsis),
-                          ))
+                      .map(
+                        (d) => DropdownMenuItem<String>(
+                          value: d,
+                          child: Text(d, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
                       .toList(),
-                  onChanged:
-                      _editing ? (v) => setState(() => _district = v) : null,
+                  onChanged: _editing
+                      ? (v) => setState(() => _district = v)
+                      : null,
                   validator: (v) => v == null ? 'Selecciona tu distrito' : null,
                 ),
               ],
@@ -565,7 +588,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
               child: FilledButton.icon(
                 onPressed: _saving
                     ? null
-                    : (_editing ? _guardar : () => setState(() => _editing = true)),
+                    : (_editing
+                          ? _guardar
+                          : () => setState(() => _editing = true)),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primaryContainer,
                   foregroundColor: AppColors.onPrimaryContainer,
@@ -585,13 +610,16 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                     : Icon(_editing ? Icons.save : Icons.edit, size: 20),
                 label: Text(
                   _editing
-                      ? (_profile == null ? 'Guardar perfil' : 'Guardar cambios')
+                      ? (_profile == null
+                            ? 'Guardar perfil'
+                            : 'Guardar cambios')
                       : 'Editar datos personales',
                   style: _t(
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: AppColors.onPrimaryContainer,
-                      spacing: 0.3),
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: AppColors.onPrimaryContainer,
+                    spacing: 0.3,
+                  ),
                 ),
               ),
             ),
@@ -599,11 +627,14 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: _saving ? null : _cancelarEdicion,
-                child: Text('Cancelar',
-                    style: _t(
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: AppColors.onSurfaceVariant)),
+                child: Text(
+                  'Cancelar',
+                  style: _t(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
           ],
@@ -612,7 +643,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     );
   }
 
-  Widget _buildPreferencias() {
+  Widget _buildSeguridad() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -624,11 +655,16 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.shield_outlined,
-                  size: 22, color: AppColors.secondary),
+              const Icon(
+                Icons.shield_outlined,
+                size: 22,
+                color: AppColors.secondary,
+              ),
               const SizedBox(width: 8),
-              Text('Preferencias y seguridad',
-                  style: _t(size: 16, weight: FontWeight.w600)),
+              Text(
+                'Seguridad de la cuenta',
+                style: _t(size: 16, weight: FontWeight.w600),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -637,41 +673,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
             iconColor: AppColors.primary,
             title: 'Cambiar contraseña',
             subtitle: 'Actualiza tu contraseña de acceso',
-            trailing: const Icon(Icons.chevron_right,
-                color: AppColors.outline),
+            trailing: const Icon(Icons.chevron_right, color: AppColors.outline),
             onTap: _cambiarContrasena,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'NOTIFICACIONES DE PRESUPUESTOS',
-            style: _t(
-                size: 10,
-                weight: FontWeight.w700,
-                color: AppColors.onSurfaceVariant,
-                spacing: 0.8),
-          ),
-          const SizedBox(height: 8),
-          _SettingTile(
-            icon: Icons.notifications_active_outlined,
-            iconColor: AppColors.secondary,
-            title: 'Notificaciones Push',
-            subtitle: 'Alertas instantáneas en la app',
-            trailing:
-                _switch(_notifPush, (v) => setState(() => _notifPush = v)),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _switch(bool value, ValueChanged<bool> onChanged) {
-    return Switch(
-      value: value,
-      onChanged: onChanged,
-      activeColor: Colors.white,
-      activeTrackColor: AppColors.primaryContainer,
-      inactiveThumbColor: AppColors.outline,
-      inactiveTrackColor: AppColors.surfaceContainerHighest,
     );
   }
 
@@ -692,12 +698,15 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 children: [
                   const Icon(Icons.logout, size: 20, color: AppColors.error),
                   const SizedBox(width: 8),
-                  Text('Cerrar sesión',
-                      style: _t(
-                          size: 14,
-                          weight: FontWeight.w700,
-                          color: AppColors.error,
-                          spacing: 0.3)),
+                  Text(
+                    'Cerrar sesión',
+                    style: _t(
+                      size: 14,
+                      weight: FontWeight.w700,
+                      color: AppColors.error,
+                      spacing: 0.3,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -706,11 +715,14 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
         const SizedBox(height: 8),
         TextButton(
           onPressed: _saving ? null : _eliminarCuenta,
-          child: Text('Eliminar cuenta',
-              style: _t(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant)),
+          child: Text(
+            'Eliminar cuenta',
+            style: _t(
+              size: 12,
+              weight: FontWeight.w600,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );
@@ -722,24 +734,33 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.verified_user_outlined,
-                size: 14, color: AppColors.onSurfaceVariant.withAlpha(180)),
+            Icon(
+              Icons.verified_user_outlined,
+              size: 14,
+              color: AppColors.onSurfaceVariant.withAlpha(180),
+            ),
             const SizedBox(width: 6),
-            Text('TuOficio MVP · Cliente',
-                style: _t(
-                    size: 10,
-                    weight: FontWeight.w700,
-                    color: AppColors.onSurfaceVariant.withAlpha(180),
-                    spacing: 0.8)),
+            Text(
+              'TuOficio MVP · Cliente',
+              style: _t(
+                size: 10,
+                weight: FontWeight.w700,
+                color: AppColors.onSurfaceVariant.withAlpha(180),
+                spacing: 0.8,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 4),
-        Text('Plataforma de oficios · Hecho en Perú',
-            style: _t(
-                size: 10,
-                weight: FontWeight.w700,
-                color: AppColors.outline,
-                spacing: 0.5)),
+        Text(
+          'Plataforma de oficios · Hecho en Perú',
+          style: _t(
+            size: 10,
+            weight: FontWeight.w700,
+            color: AppColors.outline,
+            spacing: 0.5,
+          ),
+        ),
       ],
     );
   }
@@ -864,8 +885,10 @@ class _DataField extends StatelessWidget {
                 ? AppColors.surfaceContainer
                 : AppColors.surfaceContainerLowest,
             suffixIcon: Icon(icon, size: 18, color: AppColors.outline),
-            contentPadding:
-                const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 13,
+              horizontal: 16,
+            ),
             border: border(),
             enabledBorder: border(),
             disabledBorder: border(),
@@ -990,8 +1013,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
               hintText: 'Tu contraseña',
               suffixIcon: IconButton(
                 icon: Icon(
-                    _obscure ? Icons.visibility : Icons.visibility_off,
-                    size: 20),
+                  _obscure ? Icons.visibility : Icons.visibility_off,
+                  size: 20,
+                ),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),

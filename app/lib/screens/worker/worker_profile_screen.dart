@@ -37,7 +37,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
   bool _editing = false;
   bool _saving = false;
   bool _togglingAvail = false;
-  bool _notifPush = true; // solo visual
 
   Map<String, dynamic> _user = {};
   Map<String, dynamic>? _profile;
@@ -147,7 +146,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     _selected = _idsFromProfile();
   }
 
-    List<String> _districtsFromProfile() {
+  List<String> _districtsFromProfile() {
     final d = _profile?['district'];
     if (d is List) return d.map((e) => e.toString()).toList();
     return [];
@@ -207,8 +206,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     final nuevo = !_available;
     setState(() => _togglingAvail = true);
 
-    final res =
-        await ApiService.put('/profile', body: _bodyFromProfile(nuevo));
+    final res = await ApiService.put('/profile', body: _bodyFromProfile(nuevo));
     if (!mounted) return;
 
     setState(() => _togglingAvail = false);
@@ -221,9 +219,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     setState(() {
       _profile = Map<String, dynamic>.from(res.data['profile'] as Map);
     });
-    _aviso(nuevo
-        ? 'Ahora apareces como disponible'
-        : 'Te pausaste: ya no apareces en la lista');
+    _aviso(
+      nuevo
+          ? 'Ahora apareces como disponible'
+          : 'Te pausaste: ya no apareces en la lista',
+    );
   }
 
   Future<void> _guardar() async {
@@ -232,8 +232,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     final other = _otherCtrl.text.trim();
     if (_selected.isEmpty && other.isEmpty) {
       if (_districts.isEmpty) {
-      _aviso('Elige al menos un distrito de atención');
-      return;
+        _aviso('Elige al menos un distrito de atención');
+        return;
       }
       _aviso('Elige al menos un oficio o escribe uno en "Otros oficios"');
       return;
@@ -343,11 +343,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     double? spacing,
   }) {
     return Theme.of(context).textTheme.bodyMedium!.copyWith(
-          fontSize: size,
-          fontWeight: weight,
-          color: color,
-          letterSpacing: spacing,
-        );
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: spacing,
+    );
   }
 
   Widget _card({required Widget child}) {
@@ -406,8 +406,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             const SizedBox(height: 16),
             _buildDatos(),
             const SizedBox(height: 16),
-            _buildPreferencias(),
-            const SizedBox(height: 16),
             _buildAcciones(),
             if (!_editing && _profile != null) ...[
               const SizedBox(height: 16),
@@ -432,8 +430,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     final sub = !hasProfile
         ? 'Aún no apareces en la lista de clientes'
         : (on
-            ? 'En línea • Los clientes pueden verte'
-            : 'Pausado • No apareces en la lista');
+              ? 'En línea • Los clientes pueden verte'
+              : 'Pausado • No apareces en la lista');
 
     return _card(
       child: Column(
@@ -467,24 +465,30 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         Text(
                           'MODO OPERATIVO',
                           style: _t(
-                              size: 10,
-                              weight: FontWeight.w700,
-                              color: AppColors.onSurfaceVariant,
-                              spacing: 0.8),
+                            size: 10,
+                            weight: FontWeight.w700,
+                            color: AppColors.onSurfaceVariant,
+                            spacing: 0.8,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(headline,
-                        style: _t(size: 16, weight: FontWeight.w600)),
+                    Text(
+                      headline,
+                      style: _t(size: 16, weight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 2),
-                    Text(sub,
-                        style: _t(
-                            size: 12,
-                            weight: FontWeight.w500,
-                            color: on
-                                ? AppColors.secondary
-                                : AppColors.onSurfaceVariant)),
+                    Text(
+                      sub,
+                      style: _t(
+                        size: 12,
+                        weight: FontWeight.w500,
+                        color: on
+                            ? AppColors.secondary
+                            : AppColors.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -505,9 +509,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 child: Text(
                   'Solo los trabajadores disponibles aparecen en la lista de clientes',
                   style: _t(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant),
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -563,7 +568,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                     bottom: -4,
                     child: GestureDetector(
                       onTap: () => _aviso(
-                          'Subir foto de perfil estará disponible pronto'),
+                        'Subir foto de perfil estará disponible pronto',
+                      ),
                       child: Container(
                         width: 28,
                         height: 28,
@@ -571,8 +577,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           shape: BoxShape.circle,
                           color: AppColors.surfaceContainerHighest,
                         ),
-                        child: const Icon(Icons.photo_camera,
-                            size: 16, color: AppColors.secondary),
+                        child: const Icon(
+                          Icons.photo_camera,
+                          size: 16,
+                          color: AppColors.secondary,
+                        ),
                       ),
                     ),
                   ),
@@ -587,7 +596,9 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                           shape: BoxShape.circle,
                           color: _emerald,
                           border: Border.all(
-                              color: AppColors.surfaceContainer, width: 2),
+                            color: AppColors.surfaceContainer,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
@@ -610,8 +621,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       children: [
                         const Padding(
                           padding: EdgeInsets.only(top: 1),
-                          child: Icon(Icons.engineering,
-                              size: 15, color: AppColors.secondary),
+                          child: Icon(
+                            Icons.engineering,
+                            size: 15,
+                            color: AppColors.secondary,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -620,9 +634,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: _t(
-                                size: 12,
-                                weight: FontWeight.w600,
-                                color: AppColors.secondary),
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: AppColors.secondary,
+                            ),
                           ),
                         ),
                       ],
@@ -634,11 +649,13 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         runSpacing: 6,
                         children: [
                           _MiniChip(
-                              icon: Icons.location_on_outlined,
-                              text: district),
+                            icon: Icons.location_on_outlined,
+                            text: district,
+                          ),
                           _MiniChip(
-                              icon: Icons.work_outline,
-                              text: '$years años de exp.'),
+                            icon: Icons.work_outline,
+                            text: '$years años de exp.',
+                          ),
                         ],
                       ),
                     ],
@@ -693,26 +710,37 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.workspace_premium,
-                  size: 20, color: AppColors.secondary),
+              const Icon(
+                Icons.workspace_premium,
+                size: 20,
+                color: AppColors.secondary,
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Oficios',
-                    style: _t(size: 16, weight: FontWeight.w600)),
+                child: Text(
+                  'Oficios',
+                  style: _t(size: 16, weight: FontWeight.w600),
+                ),
               ),
               if (!_editing)
                 GestureDetector(
                   onTap: () => setState(() => _editing = true),
                   child: Row(
                     children: [
-                      Text('Gestionar',
-                          style: _t(
-                              size: 12,
-                              weight: FontWeight.w600,
-                              color: AppColors.secondary)),
+                      Text(
+                        'Gestionar',
+                        style: _t(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: AppColors.secondary,
+                        ),
+                      ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.tune,
-                          size: 14, color: AppColors.secondary),
+                      const Icon(
+                        Icons.tune,
+                        size: 14,
+                        color: AppColors.secondary,
+                      ),
                     ],
                   ),
                 ),
@@ -720,8 +748,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           ),
           const SizedBox(height: 12),
           if (_editing) ...[
-            Text('Elige todos los oficios que dominas',
-                style: _t(size: 12, color: AppColors.onSurfaceVariant)),
+            Text(
+              'Elige todos los oficios que dominas',
+              style: _t(size: 12, color: AppColors.onSurfaceVariant),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -746,8 +776,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               maxLength: 255,
             ),
           ] else if (names.isEmpty && others.isEmpty)
-            Text('Aún no has elegido oficios',
-                style: _t(size: 12, color: AppColors.onSurfaceVariant))
+            Text(
+              'Aún no has elegido oficios',
+              style: _t(size: 12, color: AppColors.onSurfaceVariant),
+            )
           else
             Wrap(
               spacing: 8,
@@ -770,16 +802,20 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.badge_outlined,
-                  size: 20, color: AppColors.secondary),
+              const Icon(
+                Icons.badge_outlined,
+                size: 20,
+                color: AppColors.secondary,
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Datos Personales',
-                    style: _t(size: 16, weight: FontWeight.w600)),
+                child: Text(
+                  'Datos Personales',
+                  style: _t(size: 16, weight: FontWeight.w600),
+                ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: _editing
                       ? AppColors.primaryContainer
@@ -817,9 +853,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             icon: Icons.person_outline,
             enabled: _editing,
             maxLength: 100,
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Escribe tu apellido'
-                : null,
+            validator: (v) =>
+                (v == null || v.trim().isEmpty) ? 'Escribe tu apellido' : null,
           ),
           const SizedBox(height: 8),
           _DataField(
@@ -854,7 +889,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             maxLength: 2,
             validator: (v) {
               final n = int.tryParse((v ?? '').trim());
-              if (n == null || n < 0 || n > 60) return 'Escribe un número de 0 a 60';
+              if (n == null || n < 0 || n > 60)
+                return 'Escribe un número de 0 a 60';
               return null;
             },
           ),
@@ -877,8 +913,8 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               onPressed: _saving
                   ? null
                   : (_editing
-                      ? _guardar
-                      : () => setState(() => _editing = true)),
+                        ? _guardar
+                        : () => setState(() => _editing = true)),
               style: FilledButton.styleFrom(
                 backgroundColor: _editing
                     ? AppColors.primaryContainer
@@ -899,22 +935,25 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                         color: AppColors.onPrimaryContainer,
                       ),
                     )
-                  : Icon(_editing ? Icons.save : Icons.edit,
+                  : Icon(
+                      _editing ? Icons.save : Icons.edit,
                       size: 18,
                       color: _editing
                           ? AppColors.onPrimaryContainer
-                          : AppColors.secondary),
+                          : AppColors.secondary,
+                    ),
               label: Text(
                 _editing
                     ? (_profile == null ? 'Guardar perfil' : 'Guardar cambios')
                     : 'Editar información personal',
                 style: _t(
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: _editing
-                        ? AppColors.onPrimaryContainer
-                        : AppColors.onSurface,
-                    spacing: 0.3),
+                  size: 14,
+                  weight: FontWeight.w600,
+                  color: _editing
+                      ? AppColors.onPrimaryContainer
+                      : AppColors.onSurface,
+                  spacing: 0.3,
+                ),
               ),
             ),
           ),
@@ -922,11 +961,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: _saving ? null : _cancelarEdicion,
-              child: Text('Cancelar',
-                  style: _t(
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant)),
+              child: Text(
+                'Cancelar',
+                style: _t(
+                  size: 14,
+                  weight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ],
@@ -934,7 +976,7 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
     );
   }
 
-    Widget _buildDistrictPicker() {
+  Widget _buildDistrictPicker() {
     final options = [Districts.all, ...Districts.list];
 
     return Column(
@@ -945,10 +987,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
               ? 'DISTRITOS DE ATENCIÓN (ELIGE UNO O VARIOS)'
               : 'DISTRITOS DE ATENCIÓN',
           style: _t(
-              size: 10,
-              weight: FontWeight.w700,
-              color: AppColors.onSurfaceVariant,
-              spacing: 0.8),
+            size: 10,
+            weight: FontWeight.w700,
+            color: AppColors.onSurfaceVariant,
+            spacing: 0.8,
+          ),
         ),
         const SizedBox(height: 4),
         Container(
@@ -965,56 +1008,34 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: options
-                      .map((d) => _SelectChip(
-                            label: d,
-                            selected: _districts.contains(d),
-                            onTap: () => _toggleDistrict(d),
-                          ))
+                      .map(
+                        (d) => _SelectChip(
+                          label: d,
+                          selected: _districts.contains(d),
+                          onTap: () => _toggleDistrict(d),
+                        ),
+                      )
                       .toList(),
                 )
               : (_districts.isEmpty
-                  ? Text('Sin elegir',
-                      style: _t(size: 12, color: AppColors.onSurfaceVariant))
-                  : Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: _districts
-                          .map((d) => _MiniChip(
-                              icon: Icons.location_on_outlined, text: d))
-                          .toList(),
-                    )),
+                    ? Text(
+                        'Sin elegir',
+                        style: _t(size: 12, color: AppColors.onSurfaceVariant),
+                      )
+                    : Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: _districts
+                            .map(
+                              (d) => _MiniChip(
+                                icon: Icons.location_on_outlined,
+                                text: d,
+                              ),
+                            )
+                            .toList(),
+                      )),
         ),
       ],
-    );
-  }
-
-  // ---------- Preferencias ----------
-  Widget _buildPreferencias() {
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.notifications_active_outlined,
-                  size: 20, color: AppColors.secondary),
-              const SizedBox(width: 8),
-              Text('Preferencias y Notificaciones',
-                  style: _t(size: 16, weight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _SettingTile(
-            icon: Icons.cell_tower,
-            iconColor: AppColors.primary,
-            title: 'Notificaciones Push',
-            subtitle: 'Avisos dentro de la app',
-            value: _notifPush,
-            activeTrack: AppColors.primaryContainer,
-            onChanged: (v) => setState(() => _notifPush = v),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1027,13 +1048,19 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: _saving ? null : _cambiarContrasena,
-            icon: const Icon(Icons.lock_reset,
-                size: 16, color: AppColors.onSurfaceVariant),
-            label: Text('Cambiar contraseña',
-                style: _t(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant)),
+            icon: const Icon(
+              Icons.lock_reset,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
+            label: Text(
+              'Cambiar contraseña',
+              style: _t(
+                size: 12,
+                weight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -1050,11 +1077,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                 children: [
                   const Icon(Icons.logout, size: 20, color: AppColors.error),
                   const SizedBox(width: 8),
-                  Text('Cerrar sesión',
-                      style: _t(
-                          size: 16,
-                          weight: FontWeight.w600,
-                          color: AppColors.error)),
+                  Text(
+                    'Cerrar sesión',
+                    style: _t(
+                      size: 16,
+                      weight: FontWeight.w600,
+                      color: AppColors.error,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1063,11 +1093,14 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
         const SizedBox(height: 8),
         TextButton(
           onPressed: _saving ? null : _eliminarCuenta,
-          child: Text('Eliminar cuenta',
-              style: _t(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant)),
+          child: Text(
+            'Eliminar cuenta',
+            style: _t(
+              size: 12,
+              weight: FontWeight.w600,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );
@@ -1171,10 +1204,10 @@ class _MiniChip extends StatelessWidget {
               text,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                  ),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
             ),
           ),
         ],
@@ -1269,10 +1302,10 @@ class _ViewChip extends StatelessWidget {
             child: Text(
               text,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurface,
+              ),
             ),
           ),
         ],
@@ -1317,12 +1350,12 @@ class _SelectChip extends StatelessWidget {
             Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? AppColors.primary
-                        : AppColors.onSurfaceVariant,
-                  ),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -1393,8 +1426,10 @@ class _DataField extends StatelessWidget {
                 : AppColors.surfaceContainerLow,
             counterText: '',
             suffixIcon: Icon(icon, size: 18, color: AppColors.outline),
-            contentPadding:
-                const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 13,
+              horizontal: 16,
+            ),
             border: border(),
             enabledBorder: border(),
             disabledBorder: border(),
@@ -1405,83 +1440,6 @@ class _DataField extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SettingTile extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final Color activeTrack;
-  final ValueChanged<bool> onChanged;
-
-  const _SettingTile({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.activeTrack,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: textTheme.labelLarge?.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeColor: Colors.white,
-            activeTrackColor: activeTrack,
-            inactiveThumbColor: AppColors.outline,
-            inactiveTrackColor: AppColors.surfaceContainerHighest,
-          ),
-        ],
-      ),
     );
   }
 }

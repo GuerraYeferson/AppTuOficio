@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/forgot_password_dialog.dart';
 import 'admin/admin_shell.dart';
 import 'client/client_shell.dart';
 import 'worker/worker_shell.dart';
@@ -54,6 +55,14 @@ class _AuthScreenState extends State<AuthScreen> {
     _formKey.currentState?.reset();
   }
 
+  void _recuperarContrasena() {
+    showDialog<void>(
+      context: context,
+      builder: (_) =>
+          ForgotPasswordDialog(initialEmail: _emailCtrl.text.trim()),
+    );
+  }
+
   Future<void> _enviar() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -66,18 +75,21 @@ class _AuthScreenState extends State<AuthScreen> {
 
     final ApiResponse res;
     if (_isLogin) {
-      res = await ApiService.post('/login', body: {
-        'email': _emailCtrl.text.trim(),
-        'password': _passCtrl.text,
-      });
+      res = await ApiService.post(
+        '/login',
+        body: {'email': _emailCtrl.text.trim(), 'password': _passCtrl.text},
+      );
     } else {
-      res = await ApiService.post('/register', body: {
-        'name': _nameCtrl.text.trim(),
-        'email': _emailCtrl.text.trim(),
-        'password': _passCtrl.text,
-        'password_confirmation': _passCtrl.text,
-        'role': _role,
-      });
+      res = await ApiService.post(
+        '/register',
+        body: {
+          'name': _nameCtrl.text.trim(),
+          'email': _emailCtrl.text.trim(),
+          'password': _passCtrl.text,
+          'password_confirmation': _passCtrl.text,
+          'role': _role,
+        },
+      );
     }
 
     if (!mounted) return;
@@ -243,19 +255,26 @@ class _AuthScreenState extends State<AuthScreen> {
                         hint: _isLogin
                             ? 'Tu clave de seguridad'
                             : 'Mínimo 8 caracteres',
-                        icon: _isLogin ? Icons.lock_outline : Icons.key_outlined,
+                        icon: _isLogin
+                            ? Icons.lock_outline
+                            : Icons.key_outlined,
                         obscure: _obscure,
                         labelTrailing: _isLogin
-                            ? GestureDetector(
-                                onTap: () => _aviso(
-                                    'Recuperar contraseña estará disponible pronto'),
-                                child: Text(
-                                  '¿Olvidaste tu contraseña?',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.5,
-                                    color: AppColors.secondary,
+                            ? InkWell(
+                                onTap: _recuperarContrasena,
+                                borderRadius: BorderRadius.circular(4),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    '¿Olvidaste tu contraseña?',
+                                    style: textTheme.labelSmall?.copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                      color: AppColors.secondary,
+                                    ),
                                   ),
                                 ),
                               )
@@ -334,8 +353,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.primaryContainer,
                               foregroundColor: AppColors.onPrimaryContainer,
-                              disabledBackgroundColor:
-                                  AppColors.primaryContainer.withAlpha(150),
+                              disabledBackgroundColor: AppColors
+                                  .primaryContainer
+                                  .withAlpha(150),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -360,51 +380,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // ---------- Divisor ----------
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Divider(
-                                color: AppColors.surfaceContainerHighest,
-                                height: 1),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'O CONTINÚA CON',
-                              style: textTheme.labelSmall?.copyWith(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          const Expanded(
-                            child: Divider(
-                                color: AppColors.surfaceContainerHighest,
-                                height: 1),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // ---------- Botones sociales (aún sin función) ----------
-                      _SocialButton(
-                        label: 'Google',
-                        leading: const Text(
-                          'G',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF4285F4),
-                          ),
-                        ),
-                        onTap: () => _aviso(
-                            'Ingreso con Google estará disponible pronto'),
                       ),
                     ],
                   ),
@@ -457,11 +432,11 @@ class _RoleBadge extends StatelessWidget {
           Text(
             esCliente ? 'Cliente' : 'Trabajador',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
-                  color: AppColors.onPrimaryContainer,
-                ),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: AppColors.onPrimaryContainer,
+            ),
           ),
         ],
       ),
@@ -531,11 +506,10 @@ class _TabButton extends StatelessWidget {
         child: Text(
           label,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color:
-                    selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
-              ),
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -617,8 +591,10 @@ class _Field extends StatelessWidget {
             prefixIcon: Icon(icon, size: 20, color: AppColors.outline),
             suffixIcon: suffix,
             counterText: maxLength == null ? null : '',
-            contentPadding:
-                const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 15,
+              horizontal: 16,
+            ),
             border: border(),
             enabledBorder: border(),
             focusedBorder: border(AppColors.primaryContainer),
@@ -628,48 +604,6 @@ class _Field extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  final String label;
-  final Widget leading;
-  final VoidCallback onTap;
-
-  const _SocialButton({
-    required this.label,
-    required this.leading,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              leading,
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
