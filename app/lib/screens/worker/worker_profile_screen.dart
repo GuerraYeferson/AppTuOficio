@@ -563,28 +563,6 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: -4,
-                    bottom: -4,
-                    child: GestureDetector(
-                      onTap: () => _aviso(
-                        'Subir foto de perfil estará disponible pronto',
-                      ),
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.surfaceContainerHighest,
-                        ),
-                        child: const Icon(
-                          Icons.photo_camera,
-                          size: 16,
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                    ),
-                  ),
                   if (_available)
                     Positioned(
                       left: -4,

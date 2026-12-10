@@ -297,53 +297,28 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
       ),
       child: Column(
         children: [
-          Stack(
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerHigh,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryContainer.withAlpha(90),
-                      blurRadius: 24,
-                      spreadRadius: -4,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryContainer.withAlpha(90),
+                  blurRadius: 24,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 8),
                 ),
-                child: ClipOval(
-                  child: const Icon(
-                    Icons.person,
-                    size: 52,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
+              ],
+            ),
+            child: ClipOval(
+              child: const Icon(
+                Icons.person,
+                size: 52,
+                color: AppColors.onSurfaceVariant,
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: GestureDetector(
-                  onTap: () =>
-                      _aviso('Subir foto de perfil estará disponible pronto'),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primaryContainer,
-                    ),
-                    child: const Icon(
-                      Icons.photo_camera,
-                      size: 16,
-                      color: AppColors.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
           Text(
