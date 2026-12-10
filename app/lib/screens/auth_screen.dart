@@ -259,26 +259,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? Icons.lock_outline
                             : Icons.key_outlined,
                         obscure: _obscure,
-                        labelTrailing: _isLogin
-                            ? InkWell(
-                                onTap: _recuperarContrasena,
-                                borderRadius: BorderRadius.circular(4),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    '¿Olvidaste tu contraseña?',
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.5,
-                                      color: AppColors.secondary,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : null,
                         suffix: IconButton(
                           icon: Icon(
                             _obscure ? Icons.visibility : Icons.visibility_off,

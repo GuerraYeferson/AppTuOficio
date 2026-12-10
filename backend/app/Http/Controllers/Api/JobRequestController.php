@@ -91,13 +91,13 @@ class JobRequestController extends Controller
         }
 
         $post = JobPost::with('user')->find($jobPostId);
-        if (! $post || $post->status !== 'open' || ! $post->user?->is_active) {
+        if (! $post || $post->status !== 'open' || $post->is_blocked || ! $post->user?->is_active) {
             return response()->json(['message' => 'Este anuncio ya no está disponible.'], 409);
         }
 
         $result = DB::transaction(function () use ($post, $profile, $data) {
             $lockedPost = JobPost::query()->lockForUpdate()->find($post->id);
-            if (! $lockedPost || $lockedPost->status !== 'open') {
+            if (! $lockedPost || $lockedPost->status !== 'open' || $lockedPost->is_blocked) {
                 return null;
             }
 
@@ -149,6 +149,7 @@ class JobRequestController extends Controller
         $post = JobPost::query()
             ->where('user_id', $request->user()->id)
             ->where('status', 'open')
+            ->where('is_blocked', false)
             ->find($data['job_post_id']);
         if (! $post) {
             return response()->json(['message' => 'Selecciona uno de tus anuncios abiertos.'], 422);
@@ -164,7 +165,7 @@ class JobRequestController extends Controller
 
         $result = DB::transaction(function () use ($post, $worker, $data) {
             $lockedPost = JobPost::query()->lockForUpdate()->find($post->id);
-            if (! $lockedPost || $lockedPost->status !== 'open') {
+            if (! $lockedPost || $lockedPost->status !== 'open' || $lockedPost->is_blocked) {
                 return null;
             }
 
@@ -297,7 +298,7 @@ class JobRequestController extends Controller
             }
             if ($data['action'] === 'accept'
                 && ! $isDirectContact
-                && (!$jobPost || $jobPost->status !== 'open')) {
+                && (! $jobPost || $jobPost->status !== 'open' || $jobPost->is_blocked)) {
                 return ['error' => 'El anuncio ya no está disponible.', 'status' => 409];
             }
 

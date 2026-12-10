@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\JobRequest;
 use App\Models\Trade;
 use App\Models\User;
 use App\Models\WorkerProfile;
+use App\Models\WorkerReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -45,5 +47,67 @@ class WorkerSearchTest extends TestCase
         $this->getJson("/api/workers/{$worker->id}")
             ->assertOk()
             ->assertJsonMissingPath('worker.phone');
+    }
+
+    public function test_workers_filtered_by_trade_are_sorted_by_rating_with_unreviewed_last(): void
+    {
+        $client = User::factory()->create(['role' => 'client']);
+        Sanctum::actingAs($client);
+
+        $trade = Trade::create(['name' => 'Electricidad']);
+        $createWorker = function (string $firstName) use ($trade): WorkerProfile {
+            $user = User::factory()->create(['role' => 'worker']);
+            $worker = WorkerProfile::create([
+                'user_id' => $user->id,
+                'first_name' => $firstName,
+                'last_name' => 'Rojas',
+                'phone' => '900000000',
+                'district' => ['Pocollay'],
+                'description' => 'Instalaciones eléctricas para el hogar.',
+                'years_experience' => 5,
+                'is_available' => true,
+            ]);
+            $worker->trades()->attach($trade->id);
+
+            return $worker;
+        };
+        $unreviewed = $createWorker('Ana');
+        $lowRated = $createWorker('Beto');
+        $middleRated = $createWorker('Cata');
+        $topRated = $createWorker('Dante');
+
+        $addReview = function (WorkerProfile $worker, int $rating) use ($client): void {
+            $jobRequest = JobRequest::create([
+                'client_id' => $client->id,
+                'worker_profile_id' => $worker->id,
+                'type' => 'contact',
+                'status' => 'completed',
+            ]);
+            WorkerReview::create([
+                'job_request_id' => $jobRequest->id,
+                'worker_profile_id' => $worker->id,
+                'client_id' => $client->id,
+                'rating' => $rating,
+            ]);
+        };
+
+        $addReview($lowRated, 2);
+        $addReview($middleRated, 4);
+        $addReview($topRated, 4);
+        $addReview($topRated, 5);
+
+        $this->getJson("/api/workers?trade_id={$trade->id}")
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $topRated->id)
+            ->assertJsonPath('data.1.id', $middleRated->id)
+            ->assertJsonPath('data.2.id', $lowRated->id)
+            ->assertJsonPath('data.3.id', $unreviewed->id);
+
+        $this->getJson('/api/workers')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $unreviewed->id)
+            ->assertJsonPath('data.1.id', $lowRated->id)
+            ->assertJsonPath('data.2.id', $middleRated->id)
+            ->assertJsonPath('data.3.id', $topRated->id);
     }
 }

@@ -65,6 +65,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/job-posts', [AdminController::class, 'jobPosts']);
         Route::post('/job-posts/{id}/close', [AdminController::class, 'closeJobPost']);
+        Route::post('/job-posts/{id}/block', [AdminController::class, 'blockJobPost']);
+        Route::post('/job-posts/{id}/unblock', [AdminController::class, 'unblockJobPost']);
         Route::delete('/job-posts/{id}', [AdminController::class, 'deleteJobPost']);
 
         Route::get('/trades', [AdminController::class, 'trades']);

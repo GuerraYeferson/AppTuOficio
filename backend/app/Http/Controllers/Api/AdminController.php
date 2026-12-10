@@ -119,13 +119,44 @@ class AdminController extends Controller
         $query = JobPost::with([
             'trade:id,name',
             'user.clientProfile:id,user_id,first_name,last_name,phone',
+            'photos:id,job_post_id',
         ]);
 
         if (in_array($request->query('status'), ['open', 'in_progress', 'closed'], true)) {
             $query->where('status', $request->query('status'));
         }
 
+        if (in_array($request->query('blocked'), ['true', 'false'], true)) {
+            $query->where('is_blocked', $request->query('blocked') === 'true');
+        }
+
         return response()->json($query->latest()->paginate(15));
+    }
+
+    public function blockJobPost(int $id): JsonResponse
+    {
+        $post = JobPost::find($id);
+
+        if (! $post) {
+            return response()->json(['message' => 'Anuncio no encontrado'], 404);
+        }
+
+        $post->update(['is_blocked' => true]);
+
+        return response()->json(['message' => 'Anuncio bloqueado']);
+    }
+
+    public function unblockJobPost(int $id): JsonResponse
+    {
+        $post = JobPost::find($id);
+
+        if (! $post) {
+            return response()->json(['message' => 'Anuncio no encontrado'], 404);
+        }
+
+        $post->update(['is_blocked' => false]);
+
+        return response()->json(['message' => 'Anuncio desbloqueado']);
     }
 
     public function closeJobPost(int $id): JsonResponse

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 import '../welcome_screen.dart';
+import 'admin_job_posts_screen.dart';
 import 'admin_users_screen.dart';
 
 class AdminShell extends StatefulWidget {
@@ -17,7 +18,7 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _index = 0;
 
-  static const _titles = ['Usuarios', 'Anuncios', 'Oficios'];
+  static const _titles = ['Usuarios', 'Anuncios'];
 
   Future<void> _cerrarSesion() async {
     await ApiService.post('/logout');
@@ -83,14 +84,21 @@ class _AdminShellState extends State<AdminShell> {
               shape: BoxShape.circle,
               color: AppColors.primary,
             ),
-            child: const Icon(Icons.person, size: 18, color: AppColors.onPrimary),
+            child: const Icon(
+              Icons.person,
+              size: 18,
+              color: AppColors.onPrimary,
+            ),
           ),
           const SizedBox(width: 4),
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: _cerrarSesion,
-            icon: const Icon(Icons.logout,
-                size: 20, color: AppColors.onSurfaceVariant),
+            icon: const Icon(
+              Icons.logout,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -98,11 +106,7 @@ class _AdminShellState extends State<AdminShell> {
       // El orden de estos hijos debe coincidir con el de las pestañas
       body: IndexedStack(
         index: _index,
-        children: const [
-          AdminUsersScreen(),
-          _PantallaPendiente(icon: Icons.campaign, nombre: 'Anuncios'),
-          _PantallaPendiente(icon: Icons.construction, nombre: 'Oficios'),
-        ],
+        children: const [AdminUsersScreen(), AdminJobPostsScreen()],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -133,13 +137,6 @@ class _AdminShellState extends State<AdminShell> {
                   label: 'Anuncios',
                   selected: _index == 1,
                   onTap: () => setState(() => _index = 1),
-                ),
-                const SizedBox(width: 4),
-                _NavItem(
-                  icon: Icons.construction,
-                  label: 'Oficios',
-                  selected: _index == 2,
-                  onTap: () => setState(() => _index = 2),
                 ),
               ],
             ),
@@ -196,49 +193,14 @@ class _NavItem extends StatelessWidget {
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PantallaPendiente extends StatelessWidget {
-  final IconData icon;
-  final String nombre;
-
-  const _PantallaPendiente({required this.icon, required this.nombre});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: AppColors.outline),
-          const SizedBox(height: 12),
-          Text(
-            nombre,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pantalla pendiente',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.onSurfaceVariant),
-          ),
-        ],
       ),
     );
   }

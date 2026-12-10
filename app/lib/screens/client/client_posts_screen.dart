@@ -283,6 +283,10 @@ class _ClientPostsScreenState extends State<ClientPostsScreen> {
   }
 
   void _abrirEditar(Map<String, dynamic> p) {
+    if (p['is_blocked'] == true) {
+      _aviso('Este anuncio está bloqueado y no se puede editar.');
+      return;
+    }
     if (p['status'] == 'closed') {
       _aviso('Los anuncios cerrados solo se pueden eliminar.');
       return;
@@ -1551,21 +1555,27 @@ class _PostCard extends StatelessWidget {
     final date = _parseDate(post['desired_date']);
     final link = (post['location_link'] ?? '').toString();
     final status = (post['status'] ?? 'open').toString();
+    final isBlocked = post['is_blocked'] == true;
 
     late final String statusText;
     late final Color statusColor;
-    switch (status) {
-      case 'in_progress':
-        statusText = 'EN PROCESO';
-        statusColor = AppColors.tertiary;
-        break;
-      case 'closed':
-        statusText = 'CERRADO';
-        statusColor = AppColors.onSurfaceVariant;
-        break;
-      default:
-        statusText = 'ABIERTO';
-        statusColor = AppColors.primary;
+    if (isBlocked) {
+      statusText = 'BLOQUEADO';
+      statusColor = AppColors.error;
+    } else {
+      switch (status) {
+        case 'in_progress':
+          statusText = 'EN PROCESO';
+          statusColor = AppColors.tertiary;
+          break;
+        case 'closed':
+          statusText = 'CERRADO';
+          statusColor = AppColors.onSurfaceVariant;
+          break;
+        default:
+          statusText = 'ABIERTO';
+          statusColor = AppColors.primary;
+      }
     }
 
     return Container(
@@ -1752,7 +1762,7 @@ class _PostCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (status != 'closed') ...[
+              if (status != 'closed' && !isBlocked) ...[
                 _ActionButton(
                   icon: Icons.edit_outlined,
                   label: 'Editar',
