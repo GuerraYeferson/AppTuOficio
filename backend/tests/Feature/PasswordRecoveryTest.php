@@ -59,6 +59,23 @@ class PasswordRecoveryTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_missing_resend_api_key_returns_a_clear_service_unavailable_response(): void
+    {
+        config([
+            'mail.default' => 'resend',
+            'resend.api_key' => null,
+            'services.resend.key' => null,
+        ]);
+        User::factory()->create(['email' => 'reset@example.test']);
+
+        $this->postJson('/api/forgot-password', ['email' => 'reset@example.test'])
+            ->assertServiceUnavailable()
+            ->assertJsonPath(
+                'message',
+                'El servicio de correo no está configurado. Intenta más tarde.',
+            );
+    }
+
     public function test_valid_reset_token_changes_password_and_revokes_existing_api_tokens(): void
     {
         $user = User::factory()->create([

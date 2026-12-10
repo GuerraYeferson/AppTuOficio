@@ -26,21 +26,22 @@ class JobPostController extends Controller
 
         if ($user->isClient()) {
             $query->where('user_id', $user->id);
-        }else{
-            $query->where('status', 'open') 
+        } else {
+            $query->where('status', 'open')
+                ->where('is_blocked', false)
                 ->whereHas('user', fn ($q) => $q->where('is_active', true));
         }
 
         if ($request->filled('status') && in_array($request->query('status'), ['open', 'in_progress', 'closed'], true)) {
             $query->where('status', $request->query('status'));
         }
-        
+
         if ($request->filled('trade_id')) {
             $query->where('trade_id', $request->integer('trade_id'));
         }
 
         if ($request->filled('district')) {
-            $query->where('district', 'like', '%' . $request->string('district') . '%');
+            $query->where('district', 'like', '%'.$request->string('district').'%');
         }
 
         if ($request->filled('urgency')) {
@@ -105,7 +106,10 @@ class JobPostController extends Controller
         $user = $request->user();
         $isOwner = $post->user_id === $user->id;
 
-        if (! $isOwner && ! ($user->isWorker() && $post->status === 'open')) {
+        if (
+            ! $isOwner
+            && ! ($user->isAdmin() || ($user->isWorker() && $post->status === 'open' && ! $post->is_blocked))
+        ) {
             return response()->json(['message' => 'No tienes acceso a este anuncio'], 403);
         }
 
@@ -124,9 +128,11 @@ class JobPostController extends Controller
             return response()->json(['message' => 'No puedes modificar este anuncio'], 403);
         }
 
-        if ($post->status === 'closed') {
+        if ($post->status === 'closed' || $post->is_blocked) {
             return response()->json([
-                'message' => 'Los anuncios cerrados solo se pueden eliminar.',
+                'message' => $post->is_blocked
+                    ? 'Este anuncio está bloqueado y no se puede editar.'
+                    : 'Los anuncios cerrados solo se pueden eliminar.',
             ], 409);
         }
 
@@ -182,8 +188,9 @@ class JobPostController extends Controller
         }
 
         if (
-            $post->user_id !== $request->user()->id
-            && ! ($request->user()->isWorker() && $post->status === 'open')
+            ! $request->user()->isAdmin()
+            && $post->user_id !== $request->user()->id
+            && ! ($request->user()->isWorker() && $post->status === 'open' && ! $post->is_blocked)
         ) {
             return response()->json(['message' => 'No tienes acceso a esta foto'], 403);
         }
@@ -231,9 +238,11 @@ class JobPostController extends Controller
             return response()->json(['message' => 'No puedes editar este anuncio'], 403);
         }
 
-        if ($post->status === 'closed') {
+        if ($post->status === 'closed' || $post->is_blocked) {
             return response()->json([
-                'message' => 'Los anuncios cerrados solo se pueden eliminar.',
+                'message' => $post->is_blocked
+                    ? 'Este anuncio está bloqueado y no se puede modificar.'
+                    : 'Los anuncios cerrados solo se pueden eliminar.',
             ], 409);
         }
 

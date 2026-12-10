@@ -8,8 +8,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Throwable;
 
 class PasswordResetController extends Controller
 {
@@ -19,7 +21,26 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email', 'max:255'],
         ]);
 
-        Password::sendResetLink($data);
+        if (
+            config('mail.default') === 'resend'
+            && blank(config('resend.api_key') ?? config('services.resend.key'))
+        ) {
+            Log::error('Password reset email is unavailable because the Resend API key is missing.');
+
+            return response()->json([
+                'message' => 'El servicio de correo no está configurado. Intenta más tarde.',
+            ], 503);
+        }
+
+        try {
+            Password::sendResetLink($data);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'No se pudo enviar el correo de recuperación. Intenta más tarde.',
+            ], 503);
+        }
 
         return response()->json([
             'message' => 'Si el correo está asociado a una cuenta, recibirás un enlace para restablecer tu contraseña.',
