@@ -11,13 +11,15 @@ class WorkerController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $hasTradeFilter = $request->filled('trade_id');
+
         $query = WorkerProfile::with('trades:id,name')
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->where('is_available', true)
             ->whereHas('user', fn ($q) => $q->where('is_active', true));
 
-        if ($request->filled('trade_id')) {
+        if ($hasTradeFilter) {
             $tradeId = $request->integer('trade_id');
             $query->whereHas('trades', function ($q) use ($tradeId) {
                 $q->where('trades.id', $tradeId);
@@ -30,7 +32,7 @@ class WorkerController extends Controller
             // Aparece si cubre ese distrito o si cubre "Todo Tacna"
             $query->where(function ($q) use ($district) {
                 $q->whereJsonContains('district', $district)
-                  ->orWhereJsonContains('district', config('districts.all'));
+                    ->orWhereJsonContains('district', config('districts.all'));
             });
         }
 
@@ -38,15 +40,28 @@ class WorkerController extends Controller
             $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
-                  ->orWhere('last_name', 'like', "%{$search}%")
-                  ->orWhere('other_trades', 'like', "%{$search}%")
-                  ->orWhere('district', 'like', "%{$search}%")
-                  ->orWhereHas('trades', fn ($trades) => $trades
-                      ->where('trades.name', 'like', "%{$search}%"));
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('other_trades', 'like', "%{$search}%")
+                    ->orWhere('district', 'like', "%{$search}%")
+                    ->orWhereHas('trades', fn ($trades) => $trades
+                        ->where('trades.name', 'like', "%{$search}%"));
             });
         }
 
-        $workers = $query->orderBy('first_name')->paginate(10);
+        if ($hasTradeFilter) {
+            $query
+                ->orderByRaw(
+                    'CASE WHEN EXISTS (SELECT 1 FROM worker_reviews WHERE worker_reviews.worker_profile_id = worker_profiles.id) THEN 0 ELSE 1 END'
+                )
+                ->orderByDesc('reviews_avg_rating')
+                ->orderByDesc('reviews_count')
+                ->orderBy('first_name')
+                ->orderBy('last_name');
+        } else {
+            $query->orderBy('first_name');
+        }
+
+        $workers = $query->paginate(10);
         $workers->getCollection()->makeHidden(['phone']);
 
         return response()->json($workers);
