@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../config/districts.dart';
 import '../../services/api_service.dart';
@@ -297,53 +298,28 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
       ),
       child: Column(
         children: [
-          Stack(
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerHigh,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryContainer.withAlpha(90),
-                      blurRadius: 24,
-                      spreadRadius: -4,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryContainer.withAlpha(90),
+                  blurRadius: 24,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 8),
                 ),
-                child: ClipOval(
-                  child: const Icon(
-                    Icons.person,
-                    size: 52,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
+              ],
+            ),
+            child: ClipOval(
+              child: const Icon(
+                Icons.person,
+                size: 52,
+                color: AppColors.onSurfaceVariant,
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: GestureDetector(
-                  onTap: () =>
-                      _aviso('Subir foto de perfil estará disponible pronto'),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primaryContainer,
-                    ),
-                    child: const Icon(
-                      Icons.photo_camera,
-                      size: 16,
-                      color: AppColors.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -507,9 +483,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
               icon: Icons.phone_outlined,
               enabled: _editing,
               keyboardType: TextInputType.phone,
-              validator: (v) => (v == null || v.trim().length < 6)
-                  ? 'Escribe un teléfono válido'
-                  : null,
+              maxLength: 9,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (v) => RegExp(r'^\d{9}$').hasMatch(v?.trim() ?? '')
+                  ? null
+                  : 'El teléfono debe tener exactamente 9 dígitos',
             ),
             const SizedBox(height: 8),
             _DataField(
@@ -836,6 +814,8 @@ class _DataField extends StatelessWidget {
   final IconData icon;
   final bool enabled;
   final TextInputType? keyboardType;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
   final String? Function(String?)? validator;
 
   const _DataField({
@@ -844,6 +824,8 @@ class _DataField extends StatelessWidget {
     required this.icon,
     required this.enabled,
     this.keyboardType,
+    this.maxLength,
+    this.inputFormatters,
     this.validator,
   });
 
@@ -873,6 +855,8 @@ class _DataField extends StatelessWidget {
         TextFormField(
           controller: controller,
           enabled: enabled,
+          maxLength: maxLength,
+          inputFormatters: inputFormatters,
           keyboardType: keyboardType,
           validator: validator,
           style: textTheme.bodyMedium?.copyWith(
