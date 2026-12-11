@@ -485,16 +485,6 @@ class _PortfolioPlaceholder extends StatelessWidget {
               color: AppColors.secondary,
             ),
             const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'Trabajos Realizados',
-                style: TextStyle(
-                  color: AppColors.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
             Text(
               '0 proyectos',
               style: Theme.of(context).textTheme.labelSmall

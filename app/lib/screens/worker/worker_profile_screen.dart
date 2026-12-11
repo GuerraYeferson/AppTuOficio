@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
 import '../../config/districts.dart';
@@ -841,10 +842,11 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
             icon: Icons.phone_outlined,
             enabled: _editing,
             keyboardType: TextInputType.phone,
-            maxLength: 20,
-            validator: (v) => (v == null || v.trim().length < 6)
-                ? 'Escribe un teléfono válido'
-                : null,
+            maxLength: 9,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: (v) => RegExp(r'^\d{9}$').hasMatch(v?.trim() ?? '')
+                ? null
+                : 'El teléfono debe tener exactamente 9 dígitos',
           ),
           const SizedBox(height: 8),
           _DataField(
@@ -1350,6 +1352,7 @@ class _DataField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
   final String? Function(String?)? validator;
 
   const _DataField({
@@ -1360,6 +1363,7 @@ class _DataField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.maxLength,
+    this.inputFormatters,
     this.validator,
   });
 
@@ -1391,6 +1395,7 @@ class _DataField extends StatelessWidget {
           enabled: enabled,
           maxLines: maxLines,
           maxLength: maxLength,
+          inputFormatters: inputFormatters,
           keyboardType: maxLines > 1 ? TextInputType.multiline : keyboardType,
           validator: validator,
           style: textTheme.bodyMedium?.copyWith(

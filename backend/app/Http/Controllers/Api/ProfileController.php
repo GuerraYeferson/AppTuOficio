@@ -141,7 +141,7 @@ class ProfileController extends Controller
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9}$/'],
             'district' => ['required', 'string', Rule::in(config('districts.list'))],
         ];
     }
@@ -153,7 +153,7 @@ class ProfileController extends Controller
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9}$/'],
             'district' => ['required', 'array', 'min:1'],
             'district.*' => ['string', Rule::in($allowed)],
             'description' => ['required', 'string', 'max:1000'],
